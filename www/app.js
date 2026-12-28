@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting for phones (Android), Windows and web browsers (iPhone too).
+// Angel Love for phones (Android), Windows and web browsers (iPhone too).
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game, voices and sounds are the same files the Linux app uses.
 "use strict";
 const NAME = APP_NAME;
 const $ = id => document.getElementById(id);
 const native = window.AppNative || null;
-const KEY = "singleparenting";
+const KEY = "angellove";
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.users) return v; } catch (e) { /* none yet */ } return { last: null, users: {} }; }
 const P = load();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { say("Could not save. The storage for this app may be full.", true); return false; } }
@@ -340,7 +340,7 @@ function backupPage() {
     if (!done) try { await navigator.clipboard.writeText(code); done = true; } catch (e) { /* not allowed here */ }
     copy.focus(); playSound(done ? "badge" : "wrong"); say(done ? "Copied! Now paste it into a note, or an e-mail to yourself." : "This device did not let the game copy. Go to the box, select everything, and copy it.", true);
   });
-  const file = native ? null : btn("Save it as a file", () => { const a = el("a", { href: URL.createObjectURL(new Blob([code + "\n"], { type: "text/plain" })), download: "Single Parenting backup.txt" }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Your device now saves the file, Single Parenting backup.", true); });
+  const file = native ? null : btn("Save it as a file", () => { const a = el("a", { href: URL.createObjectURL(new Blob([code + "\n"], { type: "text/plain" })), download: "Angel Love backup.txt" }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Your device now saves the file, Angel Love backup.", true); });
   page("backup", "Backup", [p_("This backup is for " + gameLine(g) + " It has your whole game in it, but not your password. Keep it somewhere safe. If you play more, make a new backup."), copy, file, el("label", { for: "code", text: "Your backup code" }), box, btn("Back", () => accountPage())], copy, () => accountPage(), "account");
   say("Backup of " + gameLine(g) + " Press Copy the code, then paste it somewhere safe.", true);
 }

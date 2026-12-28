@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Build Single Parenting for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
-# Makes build/SingleParenting.apk with the app from ../www, signed with release.keystore.
+# Build Angel Love for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
+# Makes build/AngelLove.apk with the app from ../www, signed with release.keystore.
 # Keep release.keystore and its password file safe (they are not in git):
 # phones only accept updates signed with the same key.
+# (The key was made under the first name of the app, so its alias is singleparenting.)
 set -euo pipefail
 cd "$(dirname "$0")"
 BT=$ANDROID_HOME/build-tools/35.0.0
@@ -28,9 +29,9 @@ if [ ! -f release.keystore ]; then
   chmod 600 release.keystore.password
   keytool -genkeypair -keystore release.keystore -storepass "$PASS" -keypass "$PASS" \
     -alias singleparenting -keyalg RSA -keysize 3072 -validity 10000 \
-    -dname "CN=Single Parenting" >/dev/null 2>&1
+    -dname "CN=Angel Love" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks release.keystore --ks-key-alias singleparenting \
-  --ks-pass file:release.keystore.password --out build/SingleParenting.apk build/aligned.apk
-"$BT/apksigner" verify build/SingleParenting.apk
-echo "Built build/SingleParenting.apk"
+  --ks-pass file:release.keystore.password --out build/AngelLove.apk build/aligned.apk
+"$BT/apksigner" verify build/AngelLove.apk
+echo "Built build/AngelLove.apk"

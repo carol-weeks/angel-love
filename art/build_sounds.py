@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Single Parenting: makes www/sfx from recordings, as 24-bit, 48,000 Hz, stereo FLAC files, and www/sfx/SOURCES.md.
+# Angel Love: makes www/sfx from recordings, as 24-bit, 48,000 Hz, stereo FLAC files, and www/sfx/SOURCES.md.
 #   python3 art/build_sounds.py <Open World sounds> <Wikimedia recordings as WAV> <harp notes> <Animal Showz sounds> <output folder>
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 import sys, os, re, glob

@@ -1,10 +1,10 @@
 /*
- * Single Parenting for Android. Shows the app (assets/www) in a WebView and connects it
+ * Angel Love for Android. Shows the app (assets/www) in a WebView and connects it
  * to Android: TalkBack announcements, the phone's text-to-speech voice, keeping the screen
  * on, and the Back button.
  * Copyright (C) 2026 Carol and Josh (jhdrummer3). GNU AGPL v3 or later.
  */
-package com.sonagroop.singleparenting;
+package com.sonagroop.angellove;
 
 import android.app.Activity;
 import android.content.Context;
@@ -26,7 +26,7 @@ import java.util.Locale;
 public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
     // The app is served from this made-up https address so it can save progress
     // (localStorage) like a normal web page.
-    private static final String HOST = "appassets.singleparenting.local";
+    private static final String HOST = "appassets.angellove.local";
     private static final String START = "https://" + HOST + "/www/index.html";
 
     private WebView web;
@@ -169,7 +169,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (use != null) tts.setVoice(use);
             tts.setPitch(Math.max(0.4f, Math.min(2f, pitch)));
             tts.setSpeechRate(Math.max(0.5f, Math.min(2.5f, rate)));
-            tts.speak(text, urgent ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "singleparenting");
+            tts.speak(text, urgent ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "angellove");
         }
 
         /** The names of the English voices that need no internet, as a JSON list. */
@@ -197,7 +197,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         public void speak(String text, float rate, boolean urgent) {
             if (!ttsReady) return;
             tts.setSpeechRate(Math.max(0.5f, Math.min(2.5f, rate)));
-            tts.speak(text, urgent ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "singleparenting");
+            tts.speak(text, urgent ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "angellove");
         }
 
         @JavascriptInterface

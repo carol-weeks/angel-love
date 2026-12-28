@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting: every spoken line. art/build_voices.py records them with Piper: voices/<group>_<number>.flac
+// Angel Love: every spoken line. art/build_voices.py records them with Piper: voices/<group>_<number>.flac
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
 // Who speaks: the name on the screen.
 var CAST = { joy: "Miss Joy, from the adoption office", nurse: "Nurse Penny", doc: "Doctor Maple", gran: "Grandma Rose", button: "Mrs. Button, from the shop", ollie: "Mr. Ollie", clara: "Aunt Clara", hart: "Mrs. Hart, from the orphanage", vet: "Doctor Finn, the vet", mom: "You", dad: "You", kid: "Your child", big: "Your child" };
 var LINES = {
-  welcome: ["joy", ["Welcome to Single Parenting! I am Miss Joy, from the adoption office. I have been waiting to meet you.", "Hello, and welcome! I am Miss Joy. One parent, a big heart, and a little one who needs you. That is a real family."]],
+  welcome: ["joy", ["Welcome to Angel Love! I am Miss Joy, from the adoption office. I have been waiting to meet you.", "Hello, and welcome! I am Miss Joy. One parent, a big heart, and a little one who needs you. That is a real family."]],
   how: ["joy", ["There are two ways to begin. I can take you to the hospital, where a newborn baby is waiting. Or you can go to the orphanage, and meet the children there."]],
   call: ["joy", ["Good news! Your baby has been born, healthy and strong. Come to the hospital as fast as you can. But drive carefully!"]],
   calls: ["joy", ["Good news! Your babies have been born, healthy and strong. Yes, more than one! Come to the hospital, and bring extra blankets."]],

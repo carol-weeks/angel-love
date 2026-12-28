@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting: what is asked and hidden in the Game Room. The rules of the games are in games.js.
+// Angel Love: what is asked and hidden in the Game Room. The rules of the games are in games.js.
 // The first answer is the right one; the game mixes them. New questions always go at the end of their list.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";

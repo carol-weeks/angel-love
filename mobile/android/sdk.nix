@@ -1,4 +1,4 @@
-# The Android tools needed to build Single Parenting for Android.
+# The Android tools needed to build Angel Love for Android.
 let
   pkgs = import <nixpkgs> {
     config = { allowUnfree = true; android_sdk.accept_license = true; };

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting for Linux: GTK 3, run with GJS.
+// Angel Love for Linux: GTK 3, run with GJS.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game, voices and sounds are shared with the phone, Windows and web app (in ../www).
 imports.gi.versions.Gtk = "3.0";
@@ -10,10 +10,10 @@ const System = imports.system;
 let Gst = null;
 try { imports.gi.versions.Gst = "1.0"; Gst = imports.gi.Gst; Gst.init(null); } catch (e) { Gst = null; }
 
-const APP_ID = "org.sona.SingleParenting";
+const APP_ID = "org.sona.AngelLove";
 const HERE = GLib.path_get_dirname(System.programPath || System.programInvocationName);
-const WWW = GLib.getenv("SINGLE_PARENTING_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
-const SILENT = !!GLib.getenv("SINGLE_PARENTING_SILENT");   // tests: no speech, no sound
+const WWW = GLib.getenv("ANGEL_LOVE_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
+const SILENT = !!GLib.getenv("ANGEL_LOVE_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["world.js", "gamedata.js", "lines.js", "family.js", "games.js", "saves.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
@@ -21,7 +21,7 @@ const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).jo
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
-const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "single-parenting"]);
+const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "angel-love"]);
 const PROFILES = GLib.build_filenamev([CONFIG_DIR, "profiles.json"]);
 const DEFAULTS = { speech: true, speakMenus: null, rate: 175, voices: true, sounds: true, effectsVolume: 80, crowdVolume: 40, large: false, contrast: false };
 function loadStore() { try { const st = JSON.parse(readText(PROFILES)); st.users = st.users || {}; return st; } catch (e) { return { last: null, users: {} }; } }
@@ -409,7 +409,7 @@ class Win {
     const g = this.storyOf(); if (!g || !g.name) { this.audio.play("wrong"); this.say("There is no game to back up yet. Play first.", true); return; }
     const code = NS.makeBackup(this.user, g), copy = this.button("_Copy the code", () => { const c = this.clipboard(); c.set_text(code, -1); c.store(); this.audio.play("badge"); this.say("Copied! Now paste it into a note, or an e-mail to yourself.", true); });
     const file = this.button("Save it as a _file", () => {
-      const dir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) || GLib.get_home_dir(), base = "Single Parenting backup " + this.user.replace(/[^\p{L}\p{N} _-]/gu, "") + " " + GLib.DateTime.new_now_local().format("%Y-%m-%d"); let path, n = 1;
+      const dir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) || GLib.get_home_dir(), base = "Angel Love backup " + this.user.replace(/[^\p{L}\p{N} _-]/gu, "") + " " + GLib.DateTime.new_now_local().format("%Y-%m-%d"); let path, n = 1;
       do { path = GLib.build_filenamev([dir, base + (n > 1 ? " " + n : "") + ".txt"]); n++; } while (GLib.file_test(path, GLib.FileTest.EXISTS));   // never over an older backup
       let good = false; try { GLib.mkdir_with_parents(dir, 0o755); good = GLib.file_set_contents(path, code + "\n"); } catch (e) { logError(e); }
       this.audio.play(good ? "badge" : "wrong"); this.say(good ? "Saved! The file is in the folder " + GLib.path_get_basename(dir) + ". Its name is " + GLib.path_get_basename(path).replace(/\.txt$/, "") + "." : "The file could not be saved.", true);
@@ -490,7 +490,7 @@ class Win {
   }
   quit() { if (this.saveTimer) { GLib.source_remove(this.saveTimer); this.saveTimer = 0; } this.clearTimers(); this.stopLive(); this.audio.stopAll(); this.speaker.close(); this.persist(); this.win.destroy(); }
 }
-function logError(e) { try { printerr("Single Parenting: " + e.message + "\n" + e.stack); } catch (x) { /* nothing */ } }
+function logError(e) { try { printerr("Angel Love: " + e.message + "\n" + e.stack); } catch (x) { /* nothing */ } }
 // A check for tests: play the game with the keys on a hidden screen, then quit.
 function selfTest(w) {
   const check = (c, m) => { if (!c) throw new Error("self test: " + m + " (page " + (w.st && w.st.page) + ")"); };
@@ -531,6 +531,6 @@ let main = null;
 app.connect("activate", () => {
   if (main) { main.win.present(); return; }
   main = new Win(app);
-  if (GLib.getenv("SINGLE_PARENTING_SELFTEST")) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => { try { selfTest(main); } catch (e) { print("SELFTEST FAILED " + e.message + "\n" + e.stack); main.quit(); } return false; });
+  if (GLib.getenv("ANGEL_LOVE_SELFTEST")) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => { try { selfTest(main); } catch (e) { print("SELFTEST FAILED " + e.message + "\n" + e.stack); main.quit(); } return false; });
 });
 app.run([System.programInvocationName].concat(ARGV));

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting: the game. view(st) gives a screen: title, text, prompt (what is read after the voices), talk (voices and sounds), choices.
+// Angel Love: the game. view(st) gives a screen: title, text, prompt (what is read after the voices), talk (voices and sounds), choices.
 // Every choice has go(), which changes the game and gives the next screen. Nothing here knows about windows or web pages.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
@@ -761,7 +761,7 @@ function sceneOps(st, W, H) {
     st.kids.filter(function (c) { return c !== k; }).slice(0, 4).forEach(function (c, i) { child(c, W * (0.16 + i * 0.085), u * 62, u * 7, false); });
     child(k, W * 0.52, u * 30, u * 18, st.page === "lullaby" || st.page === "bedtime" || (v && v.kind === "rock")); st.pets.slice(0, 2).forEach(function (p, i) { animal(p, W * (0.72 + i * 0.16), u * 68, u * 9); });
   }
-  else { tx("#7b3f63", W / 2, u * 60, u * 13, "Single Parenting"); [["#e2475f", 0.36], ["#f28ba0", 0.64]].forEach(function (q) { var x = W * q[1], y = u * 80, z = u * 7; e(q[0], x - z * 0.5, y, z * 0.55, z * 0.52); e(q[0], x + z * 0.5, y, z * 0.55, z * 0.52); poly(q[0], [x - z * 1, y + z * 0.18, x + z * 1, y + z * 0.18, x, y + z * 1.25]); }); }
+  else { tx("#7b3f63", W / 2, u * 60, u * 13, "Angel Love"); [["#e2475f", 0.36], ["#f28ba0", 0.64]].forEach(function (q) { var x = W * q[1], y = u * 80, z = u * 7; e(q[0], x - z * 0.5, y, z * 0.55, z * 0.52); e(q[0], x + z * 0.5, y, z * 0.55, z * 0.52); poly(q[0], [x - z * 1, y + z * 0.18, x + z * 1, y + z * 0.18, x, y + z * 1.25]); }); }
   if (v) {   // the little game: an arrow, the words, and how far you are
     r("#13233a", 0, H - u * 13, W, u * 13); tx("#ffffff", u * 4, H - u * 4, u * 7, (v.i + 1 > v.all ? v.all : v.i + 1) + " of " + v.all, "left");
     if (v.phase === "cue") { var cue = LIVES[v.kind].cues[v.steps[v.i]], ax = cue[0] === "left" ? W * 0.14 : cue[0] === "right" ? W * 0.86 : W * 0.5, ay = cue[0] === "up" ? u * 14 : cue[0] === "down" ? u * 76 : u * 45, z = u * 13; if (cue[0] === "left") poly("#ffe600", [ax - z, ay, ax + z * 0.7, ay - z, ax + z * 0.7, ay + z]); else if (cue[0] === "right") poly("#ffe600", [ax + z, ay, ax - z * 0.7, ay - z, ax - z * 0.7, ay + z]); else if (cue[0] === "up") poly("#ffe600", [ax, ay - z, ax - z, ay + z * 0.6, ax + z, ay + z * 0.6]); else if (cue[0] === "down") poly("#ffe600", [ax, ay + z * 0.8, ax - z, ay - z * 0.6, ax + z, ay - z * 0.6]); else if (cue[0]) e("#ffe600", W * 0.86, u * 45, z, z); tx("#ffffff", W - u * 4, H - u * 4, u * 7, liveText(st, cue[2]), "right"); }

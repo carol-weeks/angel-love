@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Single Parenting: records www/voices with Piper, as 24-bit, 48,000 Hz, stereo FLAC files.
+# Angel Love: records www/voices with Piper, as 24-bit, 48,000 Hz, stereo FLAC files.
 #   python3 art/build_voices.py <en_US-libritts_r-medium.onnx> <lines.json> <output folder> [part parts]
 # lines.json is a list of [file name, speaker, words] made from LINES in www/lines.js (see tests/lines_json.js).
 # Files that exist already are kept. It needs piper-tts, numpy, scipy and soundfile.

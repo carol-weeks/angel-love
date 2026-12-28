@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting: the Game Room. Nine games that never hurry. Questions and cards are in gamedata.js.
+// Angel Love: the Game Room. Nine games that never hurry. Questions and cards are in gamedata.js.
 // Everything can be heard, and everything can be seen. It loads after family.js and adds pages to PAGES.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";

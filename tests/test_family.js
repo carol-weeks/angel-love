@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Plays Single Parenting with a robot that makes choices, and checks every screen: node tests/test_family.js [games] [first seed]
+// Plays Angel Love with a robot that makes choices, and checks every screen: node tests/test_family.js [games] [first seed]
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 const fs = require("fs"), path = require("path"), www = path.join(__dirname, "..", "www");
 const G = (0, eval)(["world.js", "gamedata.js", "lines.js", "family.js", "games.js", "saves.js"].map(f => fs.readFileSync(path.join(www, f), "utf8")).join("\n;\n") + `\n;({ CLOTHES, KINDS, TOYS, FOODS, STEPS, LIVES, PLACES, ROOM, QUESTS, GOALS, BADGES, QUESTIONS, LINES, CAST, PAGES, SONGS, BOOKS, PETS, MILESTONES, CHECK, makeRng, newState, fixState, view, enterGame, journal, liveTick, liveKey, robotKey, robotChoice, sceneTap, question, TRIVIA, SITUATIONS, HOUSE, RHYMES, HEAR, PAIRS, BAND, ROOMGAMES, sceneOps, gameKey, makeBackup, readBackup, stageNo, dayKey, clock: f => { clockNow = f; } })`);
@@ -103,7 +103,7 @@ for (let g = first; g < first + games; g++) {
   ok(st.kids[0].reports.length === reports && st.kids[0].reports[0].lines.some(l => /Note: A good day/.test(l)), "reports are kept"); ok(sum / n > 25, "the lowest need is too low on most days: " + sum / n); ok(st.kids[0].miles.length >= 4, "milestones " + st.kids[0].miles);
   console.log("a careful parent, day " + st.day + ": " + st.coins + " coins, lowest need on average " + Math.round(sum / n) + ", " + st.kids[0].miles.length + " milestones, " + st.badges.length + " badges");
 }
-for (const bad of ["", "x", "SPB1.00000000.abc", G.makeBackup("a", { v: 1, name: "Q", kids: "no", seed: -4 })]) ok(G.readBackup(bad).error, "a bad backup must not open");
+for (const bad of ["", "x", "ALB1.00000000.abc", G.makeBackup("a", { v: 1, name: "Q", kids: "no", seed: -4 })]) ok(G.readBackup(bad).error, "a bad backup must not open");
 const never = Object.keys(G.PAGES).filter(p => !pages.has(p) && p !== "hello2"), quiet = Object.keys(G.LINES).filter(g => ![...said].some(v => v.startsWith(g + "_")));
 if (missing.size) { console.log("MISSING FILES: " + [...missing].sort().join(" ")); if (!process.env.NO_FILES) process.exit(1); }
 console.log("OK " + games + " games, " + moves + " choices, " + days + " days, " + pages.size + " kinds of pages" + (never.length ? "; not seen: " + never.join(" ") : "") + (quiet.length ? "; not heard: " + quiet.join(" ") : ""));

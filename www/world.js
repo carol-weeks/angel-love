@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting: everything there is in the world. Clothes, toys, books, places, shops, pets, goals and quests.
+// Angel Love: everything there is in the world. Clothes, toys, books, places, shops, pets, goals and quests.
 // New things always go at the end of their list, so saved games keep working.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.1.0", APP_NAME = "Single Parenting";
+var VERSION = "1.1.0", APP_NAME = "Angel Love";
 function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
 
 // ---- Children: how they grow. Age is in weeks.
@@ -207,7 +207,7 @@ var BOOKS = [
 var SONGS = [["tune_twinkle", "Twinkle, Twinkle, Little Star"], ["tune_brahms", "Brahms' Lullaby"], ["tune_rockabye", "Rock-a-bye Baby"], ["tune_hush", "Hush, Little Baby"], ["tune_boat", "Row, Row, Row Your Boat"], ["tune_lamb", "Mary Had a Little Lamb"], ["tune_mac", "Old MacDonald Had a Farm"], ["tune_ode", "Ode to Joy"]];
 var WEATHER = [["sunny", "Sunny and mild", 0], ["hot", "Hot and sunny", -1], ["cloudy", "Cloudy and cool", 1], ["rainy", "Rainy", 1], ["windy", "Windy and chilly", 2], ["snowy", "Snowy and cold", 3]];
 var TIPS = ["Press B any time to hear how everybody is doing.", "Press G for your goals and your quest.", "Babies cannot say what is wrong, but they show it. Listen for the clue.", "Dress warmly when it snows, and lightly when it is hot.", "Every child has a favorite food. You find out by trying.", "Reading, tummy time and walking practice bring milestones.", "Checkups are free. The doctor likes to see you.", "A tired parent may ask Grandma for help.", "Pets get better at tricks with practice and a treat.", "The daily report is a good way to end a day."];
-var HELP_TEXT = "Single Parenting, version " + VERSION + ".\n\nYou are a single mom or a single dad, and you adopt. Bring a newborn baby home from the hospital, or two, or three. Or go to Sunny Hill, the orphanage, fill out the form, answer Mrs. Hart's questions, and meet the children who are waiting for a family.\n\n" +
+var HELP_TEXT = "Angel Love, version " + VERSION + ".\n\nYou are a single mom or a single dad, and you adopt. Bring a newborn baby home from the hospital, or two, or three. Or go to Sunny Hill, the orphanage, fill out the form, answer Mrs. Hart's questions, and meet the children who are waiting for a family.\n\n" +
   "Every day\nFeed, change diapers, give baths, dress, play, cuddle and rock your child to sleep. Every child has a closet, a dresser, a toy box and a nursery that are full from the first day. When a child cries, listen to the clue, and find out what is wrong. Children grow up: they smile, crawl, talk and walk, and have birthdays. If you do not want that, turn it off under More, Family rules.\n\n" +
   "Going out\nThe shopping center has clothes, toys, furniture, food and things for pets. There are the doctor, the park, the zoo, the beach, the petting farm, the library, music class, the swimming pool, the play group, the photo studio and Grandma's house. Dress for the weather.\n\n" +
   "Pets\nBring home a puppy, a dog, a kitten or a cat. Feed, walk, brush and bathe your pets, teach them ten tricks, play fetch and hide and seek, dress them up, go to the pet park, and let them play with your child.\n\n" +

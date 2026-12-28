@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting: backup codes. A code holds one whole family as letters and numbers, so it can be
+// Angel Love: backup codes. A code holds one whole family as letters and numbers, so it can be
 // copied, e-mailed to yourself, and opened on another device. Passwords are never in it.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
@@ -15,14 +15,14 @@ function b64dec(code) {
   return decodeURIComponent(escape(out));
 }
 function checkMark(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ("0000000" + h.toString(16)).slice(-8); }
-function makeBackup(name, game) { var body = b64enc(JSON.stringify({ name: name || "", game: game })); return "SPB1." + checkMark(body) + "." + body; }
+function makeBackup(name, game) { var body = b64enc(JSON.stringify({ name: name || "", game: game })); return "ALB1." + checkMark(body) + "." + body; }
 // Gives { name, game }, or { error } in plain words. A code can come from anywhere, so everything in it is checked.
 function readBackup(text) {
   var m, d, g, k;
   text = String(text || "").replace(/\s+/g, "");
   if (!text) return { error: "There is no code here yet. Paste your backup code first." };
-  m = /SPB1\.([0-9a-f]{8})\.([A-Za-z0-9_-]+)/.exec(text);
-  if (!m) return { error: "That is not a Single Parenting backup code. It starts with S P B 1." };
+  m = /ALB1\.([0-9a-f]{8})\.([A-Za-z0-9_-]+)/.exec(text);
+  if (!m) return { error: "That is not an Angel Love backup code. It starts with A L B 1." };
   if (checkMark(m[2]) !== m[1]) return { error: "Part of the code is missing or changed. Copy the whole code, and try again." };
   try {
     d = JSON.parse(b64dec(m[2])); g = fixState(d.game);

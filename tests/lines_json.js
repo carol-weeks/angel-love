@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Single Parenting: prints every spoken line as [file name, speaker, words], for art/build_voices.py.
+// Angel Love: prints every spoken line as [file name, speaker, words], for art/build_voices.py.
 //   node tests/lines_json.js > lines.json
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
