@@ -27,7 +27,8 @@ function fixState(st) {
   for (k in BLANK) if (st[k] === undefined) st[k] = k === "arg" ? {} : BLANK[k];
   ["kids", "pets", "badges", "petgear"].forEach(function (n) { if (!Array.isArray(st[n])) st[n] = []; });
   if (!Array.isArray(st.gear)) st.gear = GEAR.filter(function (g) { return g.start; }).map(function (g) { return g.id; });
-  ["stats", "form", "places", "lv"].forEach(function (n) { if (!st[n] || typeof st[n] !== "object") st[n] = {}; });
+  ["stats", "form", "places", "lv", "gr"].forEach(function (n) { if (!st[n] || typeof st[n] !== "object") st[n] = {}; });
+  ["best", "seen"].forEach(function (n) { if (!st.gr[n] || typeof st.gr[n] !== "object") st.gr[n] = {}; });   // the Game Room
   st.stock = Object.assign({}, STOCK_START, st.stock);
   st.opts = Object.assign({ pace: "relaxed", grow: 2, steps: true, sick: true, nights: true }, st.opts);
   st.kids.forEach(function (c) { c.log = Object.assign(newLog(), c.log); if (!c.reports) c.reports = []; if (!c.mem) c.mem = []; });
@@ -158,7 +159,7 @@ function view(st) { return screen(st, msg()); }
 // When a player opens the game. On a new real day the gift comes first.
 function enterGame(st) { var m = msg(); if (st.kids.length && st.page === "home") newDay(st, m); return screen(st, m); }
 function screen(st, m) {
-  var o = PAGES[st.page](st, st.arg), list = o.choices && o.choices.length || o.input || o.live || !o.back ? o.choices || [] : [["Go back", o.back]], extra = [], go, all, page, scr;
+  var o = PAGES[st.page](st, st.arg, m), list = o.choices && o.choices.length || o.input || o.live || !o.back ? o.choices || [] : [["Go back", o.back]], extra = [], go, all, page, scr;
   go = function (fn) { return function (v) { var n = msg(); fn(n, v); return screen(st, n); }; };
   all = list.map(function (c) { return { label: c[0], go: go(c[1]) }; });
   if (all.length > 10) {   // long lists come in pages of eight
@@ -168,7 +169,7 @@ function screen(st, m) {
   }
   if (o.sw && st.kids.length > 1) extra.push({ key: "n", label: "N. Next child: " + st.kids[(st.cur + 1) % st.kids.length].name, go: go(function (n) { st.cur = (st.cur + 1) % st.kids.length; snd(n, kidSound(cur(st), mood(cur(st)) > 45 ? "talk" : "sad")); w(n, "Now with " + cur(st).name + "."); }) });
   scr = { title: T(o.title, cur(st), null), text: (m.t.trim() + "\n\n" + o.text).trim(), prompt: (m.p + " " + (o.prompt !== undefined ? o.prompt : o.text)).trim(), talk: m.k, choices: all.concat(extra), badge: m.badge, picture: true, info: st.page === "home", amb: o.amb === undefined ? "home" : o.amb,
-    back: o.back ? go(o.back) : null, live: !!o.live, pad: o.pad || null, auto: null };
+    back: o.back ? go(o.back) : null, tail: o.tail || "", focus: o.focus || 0, live: !!o.live, pad: o.pad || null, auto: null };
   if (o.input) scr.input = { label: o.input[0], go: go(o.input[1]) };
   return scr;
 }
@@ -406,7 +407,7 @@ function autoDress(st, m, k) {
 
 // ---- Play, books and songs
 PAGES.play = function (st) {
-  var k = cur(st), s = stageNo(k), c = [["Open the toy box", function (m) { snd(m, "toybox"); to(st, "toys"); }]];
+  var k = cur(st), s = stageNo(k), c = [["The Game Room: trivia, matching and more", function (m) { toRoom(st, m); }], ["Open the toy box", function (m) { snd(m, "toybox"); to(st, "toys"); }]];
   if (s < 5) c.push(["Play peekaboo", function (m) { pv(st, m, "boo"); beginLive(st, m, "peek", "played", { ev: "peek", n: "peekaboo" }); }]);
   if (s < 4) c.push(["Tummy time on the rug", function (m) { snd(m, "carpet", kidSound(k, "talk")); w(m, pick(st, [k.name + " pushes up on both arms, wobbles, and looks around like an explorer.", "You lie down nose to nose. " + k.name + " lifts that heavy head, just to see you.", k.name + " reaches for a toy that is almost close enough. Almost!"])); up(k, { fun: 15, love: 5, rest: -5 }); pass(st, 10); played(st, m, 0, { ev: "tummy", n: "tummy time", quiet: 1 }); }]);
   if (k.weeks >= 39 && s < 5) c.push(["Practice walking", function (m) { beginLive(st, m, "walkprac", "played", { ev: "walkprac", n: "walking practice" }); }]);
@@ -753,6 +754,7 @@ function sceneOps(st, W, H) {
     if (dog) { e("#4b3322", x - z * 0.85, y + z * 0.1, z * 0.26, z * 0.6); e("#4b3322", x + z * 0.85, y + z * 0.1, z * 0.26, z * 0.6); } else { poly(c, [x - z * 0.8, y - z * 0.3, x - z * 0.7, y - z * 1.2, x - z * 0.15, y - z * 0.7]); poly(c, [x + z * 0.8, y - z * 0.3, x + z * 0.7, y - z * 1.2, x + z * 0.15, y - z * 0.7]); }
     e(c, x, y, z * 0.85, z * 0.8); [-0.3, 0.3].forEach(function (d) { e("#ffffff", x + z * d, y - z * 0.08, z * 0.17, z * 0.18); e("#1d1714", x + z * d, y - z * 0.06, z * 0.1, z * 0.12); }); e("#f6e7d5", x, y + z * 0.36, z * 0.4, z * 0.28); e("#2b1a14", x, y + z * 0.24, z * 0.15, z * 0.1); if (p.wear) r("#d02f3c", x - z * 0.6, y + z * 0.7, z * 1.2, z * 0.18); };
   // The children you are meeting come first; at other times it is your own family.
+  if (gameScene(st, W, H, { r: r, e: e, tx: tx, poly: poly, child: child })) return o;
   if (st.page === "meet" && st.birth && st.birth.kids) child(st.birth.kids[Math.min(st.arg.i || 0, st.birth.kids.length - 1)], W * 0.5, u * 30, u * 18, false);
   else if (st.orph && /orphan|papers/.test(st.page)) (st.arg.i !== undefined && st.orph.list[st.arg.i] ? st.orph.list[st.arg.i].kids : st.orph.list.map(function (q) { return q.kids[0]; })).forEach(function (c, i, all) { child(c, W * (i + 1) / (all.length + 1), u * 35, u * (all.length > 2 ? 9 : 16), false); });
   else if (k && sc !== "none") {

@@ -2,7 +2,7 @@
 // Plays Single Parenting with a robot that makes choices, and checks every screen: node tests/test_family.js [games] [first seed]
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 const fs = require("fs"), path = require("path"), www = path.join(__dirname, "..", "www");
-const G = (0, eval)(["world.js", "lines.js", "family.js", "saves.js"].map(f => fs.readFileSync(path.join(www, f), "utf8")).join("\n;\n") + `\n;({ CLOTHES, KINDS, TOYS, FOODS, STEPS, LIVES, PLACES, ROOM, QUESTS, GOALS, BADGES, QUESTIONS, LINES, CAST, PAGES, SONGS, BOOKS, PETS, MILESTONES, CHECK, makeRng, newState, fixState, view, enterGame, journal, liveTick, liveKey, robotKey, sceneOps, gameKey, makeBackup, readBackup, stageNo, dayKey, clock: f => { clockNow = f; } })`);
+const G = (0, eval)(["world.js", "gamedata.js", "lines.js", "family.js", "games.js", "saves.js"].map(f => fs.readFileSync(path.join(www, f), "utf8")).join("\n;\n") + `\n;({ CLOTHES, KINDS, TOYS, FOODS, STEPS, LIVES, PLACES, ROOM, QUESTS, GOALS, BADGES, QUESTIONS, LINES, CAST, PAGES, SONGS, BOOKS, PETS, MILESTONES, CHECK, makeRng, newState, fixState, view, enterGame, journal, liveTick, liveKey, robotKey, robotChoice, sceneTap, question, TRIVIA, SITUATIONS, HOUSE, RHYMES, HEAR, PAIRS, BAND, ROOMGAMES, sceneOps, gameKey, makeBackup, readBackup, stageNo, dayKey, clock: f => { clockNow = f; } })`);
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const has = (folder, id) => fs.existsSync(path.join(www, folder, id + ".flac")), missing = new Set(), pages = new Set(), said = new Set();
 const sound = s => { if (s && !has("sfx", s)) missing.add(s); };
@@ -26,8 +26,11 @@ G.TOYS.forEach(t => sound(t.sound)); G.ROOM.forEach(r => sound(r.sound)); G.SONG
 for (const s in G.STEPS) G.STEPS[s].list.forEach(x => sound(x[1]));
 for (const l in G.LIVES) { const L = G.LIVES[l]; sound(L.good); L.cues.forEach(c => { if (c[1].startsWith("PET")) Object.values(G.PETS).forEach(p => sound(c[1].replace("PET", p.sound))); else sound(c[1]); ok(!c[0] || L.keys.some(k => k[0] === c[0]), l + " has no key for " + c[0]); }); }
 for (const g in G.LINES) G.LINES[g][1].forEach((t, i) => { if (!has("voices", g + "_" + (i + 1))) missing.add("voices/" + g + "_" + (i + 1)); });
-const evs = new Set(["feed", "change", "bath", "nap", "dress", "cuddle", "song", "book", "toy", "out", "buy", "soothe", "report", "photo", "game", "pet", "trick"]); Object.keys(G.PLACES).forEach(p => { evs.add("place:" + p); G.PLACES[p].acts.forEach(a => evs.add("act:" + a[0])); });
+const evs = new Set(["feed", "change", "bath", "nap", "dress", "cuddle", "song", "book", "toy", "out", "buy", "soothe", "report", "photo", "game", "pet", "trick", "room"]); Object.keys(G.PLACES).forEach(p => { evs.add("place:" + p); G.PLACES[p].acts.forEach(a => evs.add("act:" + a[0])); });
 G.QUESTS.forEach(q => q[3].forEach(s => ok(evs.has(s[0]), "a quest step nobody can do: " + s[0]))); G.GOALS.forEach(g => ok(evs.has(g[0]), g[0]));
+
+G.HEAR.forEach(h => sound(h[0])); G.PAIRS.forEach(p => sound(p[2])); G.BAND.forEach(b => sound(b[0]));
+G.TRIVIA.forEach(c => c[2].forEach(q => ok(q.length === 6 && new Set(q.slice(1, 5)).size === 4 && q.every(Boolean), "trivia: " + q[0]))); G.QUESTIONS.concat(G.SITUATIONS).forEach(q => ok(q.length === 5 && q.every(Boolean), q[0])); G.RHYMES.forEach(q => ok(q.length === 6 && new Set(q.slice(1, 5)).size === 4, q[0])); G.HOUSE.forEach(q => ok(q.length === 3 && q[2], q[0]));
 
 // Helpers that press buttons by their words.
 const find = (s, t) => { const c = s.choices.find(c => c.label.startsWith(t)); ok(c, "no choice " + t + " on " + s.title + ": " + s.choices.map(c => c.label).join(" | ")); return c.go(); };
@@ -59,7 +62,7 @@ for (let g = first; g < first + games; g++) {
       if (i % 300 === 299) { const b = G.readBackup("Here: " + G.makeBackup("Carol", st) + "\n"); ok(!b.error && b.game.kids.length === st.kids.length && b.name === "Carol", "backup " + b.error); }
       // Now and then the robot is taken somewhere, so that every page, age, sickness, quest and birthday is played.
       if (i % 25 === 24 && !st.live && st.kids.length && !/^(sex|look|call|meet|count|papers|form|ask|steps)$/.test(st.page)) {
-        const go = ["home", "out", "doctor", "vet", "shop", "sclothes", "stoys", "sstock", "sroom", "stheme", "sgear", "spet", "play", "pets", "reports", "bedtime", "cuddle", "feed", "more", "how"][(i / 25 | 0) % 20], k = st.kids[Math.floor(r() * st.kids.length)];
+        const go = ["home", "out", "doctor", "vet", "shop", "sclothes", "stoys", "sstock", "sroom", "stheme", "sgear", "spet", "play", "pets", "reports", "bedtime", "cuddle", "feed", "more", "how", "gameroom", "gameroom", "gscores"][(i / 25 | 0) % 23], k = st.kids[Math.floor(r() * st.kids.length)];
         if (r() < 0.25) k.weeks = Math.floor(r() * 500); if (r() < 0.12) k.weeks = [50, 102, 154, 310][Math.floor(r() * 4)]; if (r() < 0.15) k.sick = { i: Math.floor(r() * 5), doses: 0, seen: false }; if (r() < 0.1) st.coins = 5; if (r() < 0.2) st.coins += 3000; if (r() < 0.1) st.stock[Object.keys(st.stock)[Math.floor(r() * 7)]] = 0;
         if (r() < 0.3 && st.today) { st.today.quest = Math.floor(r() * 12); st.today.step = G.QUESTS[st.today.quest][3].length - 1; } if (r() < 0.2) k.prac = { cuddle: 9, tummy: 9, peek: 9, book: 9, walkprac: 9, feed: 20, change: 20, dress: 9, out: 9 }; if (r() < 0.2) st.weather = Math.floor(r() * 6); if (st.min > 1200 && r() < 0.5) st.min = 500;
         st.page = go; st.arg = {}; s = G.view(st); screenOk(st, s); ok(s.choices.length, "nothing on " + go);
@@ -68,6 +71,21 @@ for (let g = first; g < first + games; g++) {
     }
     days += st.day;
   } catch (e) { console.log("game " + g + ", page " + st.page + " " + JSON.stringify(st.arg)); throw e; }
+}
+// The Game Room: every game and every level is played to the end, once all right and once all wrong.
+{
+  const st = G.newState(3), r = G.makeRng(9); let s = begin(st, r, { mom: 1, n: 1 }); s = s.choices[4].go(); let ends = 0;
+  G.ROOMGAMES.forEach((g, n) => { for (let lv = 0; lv < 7; lv++) for (const good of [true, false]) {
+    st.page = "gameroom"; st.arg = {}; st.min = 500; s = G.view(st); screenOk(st, s); s = s.choices[n].go(); screenOk(st, s);
+    if (st.page === "glevel") { if (lv >= s.choices.length) continue; s = s.choices[lv].go(); } else if (lv) continue;
+    const games = st.stats.room || 0, first = {}; let q = 0;
+    while (st.page !== "gover" && q++ < 400) { screenOk(st, s); ok(s.focus < s.choices.length, "the focus"); const c = JSON.parse(JSON.stringify(st)); screenOk(c, G.view(c)); let k = G.robotChoice(st); ok(k >= 0 && k < s.choices.length, "the robot is lost on " + st.page); if (!good && st.page === "gquiz") k = (k + 1) % G.question(st.arg).opts.length; if (!good && st.page === "gback") k = (k + 1) % st.arg.opts.length; if (!good && st.page === "gmatch" && q < 9) k = q % s.choices.length; s = s.choices[k].go(); }
+    screenOk(st, s); ok(st.page === "gover" && st.stats.room === games + 1, "the end of " + g[1]); ok(good ? st.arg.stars === 3 : g[0] === "match" || st.arg.stars === 1, g[1] + " stars " + st.arg.stars); ends++; s = s.choices[0].go(); screenOk(st, s); ok(st.page !== "gover", "again");
+  } });
+  ["trivia", "room10", "allgames"].forEach(b => ok(st.badges.includes(b), "badge " + b)); st.page = "gscores"; s = G.view(st); screenOk(st, s); ok(s.text.split("\n").length > 18, "scores: " + s.text);
+  st.page = "glevel"; st.arg = { g: "match" }; G.view(st).choices[2].go(); ok(G.sceneTap(st, 0.7, 0.3) === 3 && G.sceneTap(st, 0.99, 0.95) === 9 && G.sceneTap(st, 0.5, 0.1) === -1, "tapping a card");
+  const seen = new Set(); for (let i = 0; i < 2; i++) { st.page = "glevel"; st.arg = { g: "trivia" }; G.view(st).choices[6].go(); st.arg.ask.forEach(a => seen.add(a[0])); } ok(seen.size === 20, "no question comes back at once");
+  console.log("the Game Room: " + ends + " games to the end");
 }
 // A careful parent has a happy child, enough money, and sees the milestones.
 {

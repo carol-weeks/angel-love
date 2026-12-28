@@ -22,6 +22,10 @@ Play in a web browser, on an iPhone too: https://sona-groop.github.io/single-par
 - The daily report asks about your child's day, what you did, and how you felt. It is kept in the baby book.
 - Five daily goals, a daily quest and a daily gift.
 
+## The Game Room
+
+Nine games that never hurry, for blind and sighted players: Parent Trivia with 72 questions in six groups, a matching game with sounds or with things that go together, whose sound is it, pack the diaper bag, the baby band, safe or not safe, what would you do, finish the rhyme, and shopping with coins. The questions are spoken by recorded voices, the answers are read aloud, and every game has a picture. Best scores are kept.
+
 ## Going out
 
 A shopping center with clothes, toys, furniture, food and a pet shop. The doctor, the vet, the park, the zoo, the beach, a petting farm, the library, music class, the swimming pool, a play group, a photo studio and Grandma's house.

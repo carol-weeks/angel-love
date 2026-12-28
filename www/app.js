@@ -216,7 +216,7 @@ function showScreen(scr, greet) {
     if (scr.info) kids.push(btn("How is everybody?", () => ask("b"), "Key B"), btn("Goals and quest", () => ask("g"), "Key G"), btn("Money and supplies", () => ask("m"), "Key M"), btn("Time and weather", () => ask("t"), "Key T"));
   }
   if (scr.back) kids.push(btn(scr.live ? "Stop this game" : "Back", () => act(scr.back), "Escape"));
-  const voiced = scr.talk.some(x => x.v) && S.voices && !!audio(), words = voiced || scr.live ? scr.prompt : scr.text;
+  const voiced = scr.talk.some(x => x.v) && S.voices && !!audio(), words = ((voiced || scr.live ? scr.prompt : scr.text) + (scr.tail ? " " + scr.tail : "")).trim();
   // During a little game the box with the buttons has the focus, so a screen reader on Windows lets the arrow keys through.
   page("game", scr.title, kids, scr.live ? padBox : false, scr.back ? () => act(scr.back) : () => storyPage(), scr.live ? null : "story");
   setCrowd(scr.amb); drawField();
@@ -232,7 +232,7 @@ function showScreen(scr, greet) {
     return false;
   };
   hush(); $("status").textContent = "";
-  const first = focus || (scr.live ? null : bs[0]), began = Date.now();
+  const first = focus || (scr.live ? null : bs[scr.focus] || bs[0]), began = Date.now();
   const rest = () => {
     resting = null;
     // Listening to the tutorial: the next step comes by itself, but not when the voices could not be loaded.
@@ -245,7 +245,7 @@ function showScreen(scr, greet) {
   resting = rest; sayTalk(scr.talk, rest);
 }
 function skipTalk() { const t = stopTalk(); if (t && t.done) t.done(); }
-function repeat() { const scr = shown, rest = resting; if (scr.talk.some(x => x.v) && S.voices && audio()) { hush(); sayTalk(scr.talk.filter(x => x.v), rest || (() => say(scr.prompt, true))); } else say(scr.text, true); }
+function repeat() { const scr = shown, rest = resting; if (scr.talk.some(x => x.v) && S.voices && audio()) { hush(); sayTalk(scr.talk.filter(x => x.v), rest || (() => say((scr.prompt + " " + scr.tail).trim(), true))); } else say((scr.text + " " + scr.tail).trim(), true); }
 // B, G, M and T: how is everybody, goals, money and time.
 function ask(k) {
   const r = gameKey(st, k); if (!r) return false;
@@ -258,8 +258,15 @@ function fieldPicture() {
   canvas = el("canvas", { width: innerWidth < 600 ? 620 : 960, height: 380, "aria-hidden": "true" });
   let from = null;
   canvas.addEventListener("pointerdown", e => { from = [e.clientX, e.clientY]; e.preventDefault();  });
-  window.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null; audio(); if (talk && resting) { skipTalk(); return; } if (shown && shown.live) { if (Math.abs(dx) <= 20 && Math.abs(dy) <= 20) liveDo("kick"); else liveDo(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down"); } };
+  window.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null; audio(); if (tapScene(e, dx, dy)) return; if (talk && resting) { skipTalk(); return; } if (shown && shown.live) { if (Math.abs(dx) <= 20 && Math.abs(dy) <= 20) liveDo("kick"); else liveDo(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down"); } };
   return canvas;
+}
+// The cards and the drums in the picture work like their buttons.
+function tapScene(e, dx, dy) {
+  if (!canvas || !shown || shown.live || Math.abs(dx) > 20 || Math.abs(dy) > 20) return false;
+  const b = canvas.getBoundingClientRect(), n = sceneTap(st, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height), c = n >= 0 && shown.choices[n];
+  if (!c) return false;
+  act(() => c.go()); return true;
 }
 function drawField() {
   if (!canvas || !st) return;
