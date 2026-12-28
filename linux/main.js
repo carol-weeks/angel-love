@@ -509,10 +509,10 @@ function selfTest(w) {
   choose("Feed"); choose("2 or 3"); let q = 0; while (w.st.page === "feed" && q++ < 6) w.keyFn(w.st.arg.t === 1 ? "1" : w.st.arg.t === 0 ? "2" : "3"); live(); home(); choose("Change"); steps(); home(); choose("Bath"); steps(); home(); choose("Get dressed"); choose("Open the closet"); w.keyFn("1"); w.keyFn("1"); home(); choose("Take a nap"); steps(); check(w.st.page === "lullaby", "a lullaby"); w.keyFn("2"); live(); home();
   choose("Play"); choose("Open the toy box"); w.keyFn("2"); w.onKeyName("Escape"); choose("Read a book"); w.keyFn("1"); q = 0; while (w.st.page === "book" && q++ < 9) w.keyFn("1"); home(); choose("Cuddle"); w.keyFn("1"); home(); choose("Go out"); choose("The park"); if (w.st.page === "warm") w.keyFn("1"); check(w.st.page === "place", "the park"); choose("Feed the ducks"); live(); home(); choose("Go out"); choose("The shopping"); choose("Toys"); const coins = w.st.coins; w.keyFn("1"); check(w.st.coins < coins, "bought a toy"); home(); choose("Go out"); choose("The doctor"); w.keyFn("1"); q = 0; while (w.st.page === "check" && q++ < 6) w.keyFn("1"); check(w.st.stats.checkup === 1, "a checkup"); home();
   choose("Pets"); w.keyFn("1"); choose("Fill the food bowl"); choose("Chase the string"); live(); choose("Teach a trick"); w.keyFn("1"); home();
-  // The Game Room: all nine games, by number keys. The focus stays on the card you opened.
+  // The Game Room: all ten games, by number keys. The focus stays on the card you opened.
   choose("Play"); choose("The Game Room");
   NS.ROOMGAMES.forEach((g, n) => { choose(g[1]); if (w.st.page === "glevel") w.keyFn("3"); if (n === 1) { w.keyFn("4"); if (!w.audio.talk) { const l = w.win.get_focus().get_label().replace(/_/g, ""); check(l.startsWith("4. Card 4, ") && !/closed/.test(l), "the focus stays on the card: " + l); } } let u = 0; while (w.st.page !== "gover" && u++ < 300) w.keyFn(String((NS.robotChoice(w.st) + 1) % 10)); check(w.st.page === "gover" && w.st.arg.stars === 3, "three stars in " + g[1]); choose("Another game"); });
-  choose("My best"); check(w.st.badges.includes("allgames"), "the badge for all games"); home();
+  home(); choose("More"); choose("My best"); check(w.st.badges.includes("allgames"), "the badge for all games"); home();
   // The daily report and the night.
   choose("More"); choose("Do the daily report"); w.keyFn("1"); q = 0; while (w.st.page === "report" && !w.shown.input && q++ < 12) w.keyFn("1"); type("We laughed."); check(w.st.kids[0].reports.length === 1 && w.st.kids[0].reports[0].lines.some(l => l === "Note: We laughed."), "the report is saved"); home(); w.st.page = "bedtime"; w.play(w.st); w.keyFn("1"); if (w.st.page === "wake") w.keyFn(String(w.st.arg.ord.indexOf(w.st.arg.n) + 1)); check(w.st.day === 2, "a new day"); home();
   // The orphanage: the form, the questions, a wrong try, and a child.
@@ -524,7 +524,7 @@ function selfTest(w) {
   w.storyOf().coins = 7; w.bringBackPage(); w.restore(NS.readBackup(code)); check(w.pageId === "replace", "it asks before it replaces a game"); press("No, keep"); check(w.storyOf().coins === 7, "no keeps the game"); w.restore(NS.readBackup(code)); press("Yes, use"); check(w.storyOf().coins > 7 && w.pageId === "story", "the backup is back");
   w.signInPage(); w.bringBackPage(); w.restore(NS.readBackup(code)); check(w.user === "Sam 2" && w.storyOf().kids.length === 3, "a backup makes a new profile"); w.accountPage(); press("Stay signed in: No"); check(JSON.parse(readText(PROFILES)).stay === true, "stay signed in"); w.signInPage(); check(!JSON.parse(readText(PROFILES)).stay, "switching signs out");
   w.useProfile("Sam"); w.journalPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK by keyboard: the nine games of the Game Room, twins from the hospital, a kitten, care, park, shop, doctor, report, a night, the orphanage form, a third child, saving, backups and sign in"); w.quit();
+  print("SELFTEST OK by keyboard: the ten games of the Game Room, twins from the hospital, a kitten, care, park, shop, doctor, report, a night, the orphanage form, a third child, saving, backups and sign in"); w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });
 let main = null;

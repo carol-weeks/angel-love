@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Angel Love: the Game Room. Nine games that never hurry. Questions and cards are in gamedata.js.
+// Angel Love: the Game Room. Ten games that never hurry. Questions and cards are in gamedata.js.
 // Everything can be heard, and everything can be seen. It loads after family.js and adds pages to PAGES.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
@@ -9,7 +9,7 @@ function heard(m, start) { return !!m && m.k.some(function (x) { return x.v && x
 function numbered(list) { return list.map(function (x, i) { return (i + 1) + ": " + x + "."; }).join(" "); }
 
 PAGES.gameroom = function (st) {
-  return { title: "The Game Room", text: "Which game shall we play? Every game gives coins, and time together with NAME.".replace("NAME", cur(st).name), prompt: "Which game shall we play?", focus: st.arg.f, choices: ROOMGAMES.map(function (g) { return [g[1], function (m) { startRoomGame(st, m, g[0]); }]; }).concat([["My best scores", function () { to(st, "gscores"); }]]), back: function () { to(st, "play"); } };
+  return { title: "The Game Room", text: "Which game shall we play? Every game gives coins, and time together with NAME.".replace("NAME", cur(st).name), prompt: "Which game shall we play?", focus: st.arg.f, choices: ROOMGAMES.map(function (g) { return [g[1], function (m) { startRoomGame(st, m, g[0]); }]; }).concat(ROOMGAMES.length < 10 ? [["My best scores", function () { to(st, "gscores"); }]] : []), back: function () { to(st, "play"); } };
 };
 PAGES.gscores = function (st) {
   var B = st.gr.best, a = [];
@@ -17,7 +17,7 @@ PAGES.gscores = function (st) {
   return { title: "My best scores", text: a.length ? a.join("\n") + "\nGames played here: " + (st.stats.room || 0) + "." : "There are no scores yet. Play a game first!", choices: [["Back to the Game Room", function () { to(st, "gameroom"); }]], back: function () { to(st, "gameroom"); } };
 };
 function startRoomGame(st, m, id) {
-  if (/^(trivia|match|bag|band)$/.test(id)) { vo(st, m, "gi_" + id, 0); to(st, "glevel", { g: id }); return; }
+  if (/^(trivia|match|bag|band|hide)$/.test(id)) { vo(st, m, "gi_" + id, 0); to(st, "glevel", { g: id }); return; }
   vo(st, m, "gi_" + id, 0); startQuiz(st, m, id, 0);
 }
 var MATCH_LEVELS = [["same", 3, "Sounds, small table, 6 cards"], ["same", 4, "Sounds, medium table, 8 cards"], ["same", 5, "Sounds, large table, 10 cards"], ["go", 3, "What goes together, 6 cards"], ["go", 4, "What goes together, 8 cards"], ["go", 5, "What goes together, 10 cards"]];
@@ -25,8 +25,9 @@ PAGES.glevel = function (st, a) {
   var g = roomGame(a.g), c;
   if (a.g === "trivia") c = TRIVIA.map(function (t, i) { return [t[1], function (m) { startQuiz(st, m, "trivia", i); }]; }).concat([["A mix of everything", function (m) { startQuiz(st, m, "trivia", -1); }]]);
   else if (a.g === "match") c = MATCH_LEVELS.map(function (l, i) { return [l[2], function (m) { startMatch(st, m, i); }]; });
+  else if (a.g === "hide") c = HIDEOUTS.map(function (h, i) { return [h[0], function (m) { startHide(st, m, i, st.gr.hard); }]; }).concat([["Grandma's clues: " + (st.gr.hard ? "hard" : "easy"), function (m) { st.gr.hard = st.gr.hard ? 0 : 1; a.f = 6; snd(m, "click"); w(m, "Grandma's clues are " + (st.gr.hard ? "hard" : "easy") + " now."); }]]);
   else c = [["Easy, start with 2", 2], ["Medium, start with 3", 3], ["Hard, start with 4", 4]].map(function (l) { return [l[0], function (m) { startEcho(st, m, a.g, l[1]); }]; });
-  return { title: g[1], text: g[3], choices: c, back: function () { to(st, "gameroom"); } };
+  return { title: g[1], text: g[3], prompt: a.f ? "" : g[3], focus: a.f, choices: c, back: function () { to(st, "gameroom"); } };
 };
 
 // ---- The games with questions: trivia, sound, safe, would, rhyme and money.
@@ -150,6 +151,72 @@ function echoed(st, m, n, at) {
   growEcho(st); w(m, "Now one more."); playEcho(st, m);
 }
 
+// ---- The hidden picture. Nine places: five things from the list, three other things, and one place with nothing.
+function startHide(st, m, sc, hard) {
+  var things = shuffle(st, HIDDEN.map(function (h, i) { return i; })).slice(0, 8);
+  snd(m, "sparkle"); to(st, "ghide", { g: "hide", sc: sc, hard: hard ? 1 : 0, list: things.slice(0, 5), at: shuffle(st, things.concat([-1])), done: [], saw: [], wrong: 0, f: 0, first: 1 });
+}
+function hideLeft(a) { return a.list.filter(function (n) { return a.done.indexOf(a.at.indexOf(n)) < 0; }); }
+function hideWords(a) { return "Still to find: " + listing(hideLeft(a).map(function (n) { return "the " + HIDDEN[n][0]; })) + "."; }
+PAGES.ghide = function (st, a) {
+  var S = HIDEOUTS[a.sc];
+  return { title: "Hidden picture: " + lower(S[0]), text: hideWords(a), prompt: a.first ? hideWords(a) : hideLeft(a).length + " still to find.", tail: a.first ? numbered(S[3].map(function (p) { return p[0]; })) : "", focus: a.f, choices: S[3].map(function (p, i) {
+    var it = a.at[i], done = a.done.indexOf(i) >= 0;
+    return [upper(p[0]) + ", " + CORNERS[i] + (done ? (it < 0 ? ": nothing" : ": " + HIDDEN[it][0] + (a.list.indexOf(it) < 0 ? ", not on the list" : ", found")) : a.saw.indexOf(i) >= 0 ? ": something is there" : ""), function (m) { lookIn(st, m, i); }]; }).concat([["What am I looking for?", function (m) { a.f = 9; a.first = 0; w(m, hideWords(a)); }]]), back: function () { to(st, "gameroom"); } };
+};
+function lookIn(st, m, i) {
+  var a = st.arg, it = a.at[i], p = HIDEOUTS[a.sc][3][i]; a.f = i; a.first = 0; snd(m, p[3]);
+  if (a.done.indexOf(i) >= 0) { w(m, it < 0 ? "There is nothing here." : "You know this one. It is the " + HIDDEN[it][0] + "."); return; }
+  if (it < 0) { a.done.push(i); vo(st, m, "ghideno"); return; }
+  if (a.saw.indexOf(i) < 0) a.saw.push(i);
+  a.p = i; st.page = "glook"; vo(st, m, "ghide", it + (a.hard ? HIDDEN.length : 0));
+}
+PAGES.glook = function (st, a, m) {
+  var it = a.at[a.p], place = HIDEOUTS[a.sc][3][a.p][0], left = hideLeft(a), names = left.map(function (n) { return "The " + HIDDEN[n][0]; }).concat(["Something that is not on my list"]);
+  return { title: "Behind " + place, text: (heard(m, "ghide_") ? "" : HIDDEN[it][a.hard ? 2 : 1] + " ") + "What is it?", prompt: "What is it?", tail: numbered(names), choices: names.map(function (x, n) { return [x, function (m2) { hideSay(st, m2, n < left.length ? left[n] : -1); }]; }).concat([["Look somewhere else first", function () { st.page = "ghide"; }]]), back: function () { st.page = "ghide"; } };
+};
+function hideSay(st, m, n) {
+  var a = st.arg, it = a.at[a.p], wanted = a.list.indexOf(it) >= 0;
+  if (n !== (wanted ? it : -1)) { a.wrong++; snd(m, "miss"); vo(st, m, "gn_gran"); w(m, HIDDEN[it][a.hard ? 2 : 1] + " Try again."); return; }
+  a.done.push(a.p); st.page = "ghide"; snd(m, HIDDEN[it][3]);
+  if (!wanted) { w(m, "Right. It is the " + HIDDEN[it][0] + ", and that is not on the list."); return; }
+  snd(m, "right"); vo(st, m, "gy_gran"); w(m, "You found the " + HIDDEN[it][0] + ", behind " + HIDEOUTS[a.sc][3][a.p][0] + ".");
+  if (!hideLeft(a).length) roomOver(st, m, "hide:" + a.sc + (a.hard ? "h" : ""), lower(HIDEOUTS[a.sc][0]) + (a.hard ? ", hard" : ""), a.wrong < 2 ? 9 : a.wrong < 5 ? 6 : 3, 9, "everything found with " + (a.wrong ? plural(a.wrong, "mistake") : "no mistakes"), true, a.wrong);
+}
+// The drawings. d has the tools of sceneOps; x and y are the middle, z is half the size.
+function drawThing(d, n, x, y, z) {
+  var name = HIDDEN[n][0], c = function (col, a, b, r, q) { d.e(col, x + a * z, y + b * z, r * z, (q === undefined ? r : q) * z); }, b = function (col, a, e, f, h) { d.r(col, x + a * z, y + e * z, f * z, h * z); }, p = function (col, list) { d.poly(col, list.map(function (v, i) { return (i % 2 ? y : x) + v * z; })); }, i, s = [];
+  if (name === "teddy bear") { c("#8a5a34", -0.6, -0.65, 0.32); c("#8a5a34", 0.6, -0.65, 0.32); c("#e0b98c", -0.6, -0.65, 0.17); c("#e0b98c", 0.6, -0.65, 0.17); c("#8a5a34", 0, 0, 0.85); c("#1d1714", -0.3, -0.15, 0.1); c("#1d1714", 0.3, -0.15, 0.1); c("#e0b98c", 0, 0.3, 0.38, 0.28); c("#1d1714", 0, 0.2, 0.12, 0.08); }
+  else if (name === "sock") { for (i = 0; i < 5; i++) b(i % 2 ? "#ffffff" : "#d02f3c", -0.45, -1 + i * 0.28, 0.75, 0.29); c("#d02f3c", 0.2, 0.62, 0.75, 0.36); c("#ffffff", 0.72, 0.62, 0.24, 0.28); }
+  else if (name === "ball") { c("#2f6fd0", 0, 0, 0.9); b("#ffffff", -0.88, -0.16, 1.76, 0.3); c("#9cc3ff", -0.35, -0.5, 0.16); }
+  else if (name === "baby bottle") { c("#e8a87c", 0, -0.85, 0.16, 0.22); b("#3f69a8", -0.36, -0.7, 0.72, 0.24); b("#ffffff", -0.42, -0.46, 0.84, 1.4); for (i = 0; i < 4; i++) b("#3f69a8", 0.1, -0.2 + i * 0.27, 0.32, 0.06); }
+  else if (name === "rubber duck") { c("#ffd21f", 0.1, 0.4, 0.85, 0.52); c("#ffd21f", -0.3, -0.35, 0.48); p("#f08a00", [-0.72, -0.45, -1.15, -0.25, -0.7, -0.12]); c("#1d1714", -0.42, -0.45, 0.08); p("#ffd21f", [0.7, 0.3, 1.1, -0.1, 0.95, 0.5]); }
+  else if (name === "key") { c("#d9a400", 0, -0.6, 0.4); c("#fff6d6", 0, -0.6, 0.18); b("#d9a400", -0.1, -0.25, 0.22, 1.25); b("#d9a400", 0.1, 0.5, 0.35, 0.16); b("#d9a400", 0.1, 0.8, 0.28, 0.16); }
+  else if (name === "star") { for (i = 0; i < 10; i++) s.push((i % 2 ? 0.42 : 1) * Math.sin(i * Math.PI / 5), -(i % 2 ? 0.42 : 1) * Math.cos(i * Math.PI / 5)); p("#ffc800", s); }
+  else if (name === "winter hat") { c("#ffffff", 0, -0.75, 0.26); p("#7a3fb0", [-0.75, 0.45, -0.55, -0.3, 0, -0.62, 0.55, -0.3, 0.75, 0.45]); b("#b58be0", -0.85, 0.4, 1.7, 0.35); }
+  else if (name === "book") { b("#1f7a45", -0.75, -0.85, 1.5, 1.7); b("#ffffff", 0.6, -0.78, 0.12, 1.56); b("#f4e3a1", -0.45, -0.5, 0.85, 0.3); b("#145a31", -0.75, -0.85, 0.16, 1.7); }
+  else if (name === "spoon") { c("#aab4bd", 0, -0.6, 0.34, 0.42); c("#dfe5ea", 0, -0.62, 0.2, 0.28); b("#aab4bd", -0.09, -0.25, 0.18, 1.25); }
+  else if (name === "toy car") { p("#d6252f", [-0.55, -0.1, -0.3, -0.6, 0.35, -0.6, 0.6, -0.1]); p("#cfeaf8", [-0.35, -0.14, -0.2, -0.48, 0.27, -0.48, 0.42, -0.14]); b("#d6252f", -1, -0.12, 2, 0.5); c("#1d1714", -0.55, 0.42, 0.28); c("#1d1714", 0.55, 0.42, 0.28); c("#cccccc", -0.55, 0.42, 0.12); c("#cccccc", 0.55, 0.42, 0.12); }
+  else if (name === "cup") { c("#ee7d1a", 0.6, 0, 0.38, 0.42); c("#fdf1d8", 0.6, 0, 0.2, 0.24); b("#ee7d1a", -0.65, -0.65, 1.25, 1.35); c("#a34f08", -0.02, -0.65, 0.62, 0.16); }
+  else if (name === "apple") { b("#6b4a2b", -0.05, -1, 0.12, 0.4); c("#3f9142", 0.32, -0.8, 0.28, 0.14); c("#d02f3c", -0.28, 0.05, 0.62, 0.72); c("#d02f3c", 0.28, 0.05, 0.62, 0.72); c("#ff9b9b", -0.45, -0.2, 0.13); }
+  else if (name === "banana") { p("#ffd93b", [-1, -0.45, -0.75, -0.6, -0.45, 0, 0, 0.22, 0.45, 0, 0.75, -0.6, 1, -0.45, 0.75, 0.3, 0.3, 0.65, -0.3, 0.65, -0.75, 0.3]); c("#6b4a2b", -0.88, -0.55, 0.12); c("#6b4a2b", 0.88, -0.55, 0.12); }
+  else if (name === "umbrella") { for (i = 0; i <= 12; i++) s.push(-Math.cos(i * Math.PI / 12), -0.05 - 0.85 * Math.sin(i * Math.PI / 12)); p("#ec5fa0", s); p("#ffb3d4", [-0.35, -0.05, 0, -0.9, 0.35, -0.05]); b("#5e4126", -0.05, -0.05, 0.1, 0.95); b("#5e4126", -0.3, 0.82, 0.3, 0.1); }
+  else if (name === "toy fish") { p("#ff8a1f", [0.5, 0, 1.05, -0.5, 1.05, 0.5]); p("#d9660a", [-0.2, -0.4, 0.15, -0.9, 0.35, -0.35]); c("#ff8a1f", -0.15, 0, 0.8, 0.52); c("#ffffff", -0.58, -0.1, 0.14); c("#1d1714", -0.6, -0.1, 0.07); }
+  else if (name === "flower") { b("#3f9142", -0.06, 0, 0.12, 1); for (i = 0; i < 6; i++) c("#f06fae", 0.42 * Math.cos(i * Math.PI / 3), -0.35 + 0.42 * Math.sin(i * Math.PI / 3), 0.28); c("#ffd43b", 0, -0.35, 0.24); }
+  else { p("#b98d5a", [-0.9, -1, -0.75, -1, -0.05, -0.42, -0.2, -0.36]); p("#b98d5a", [0.9, -1, 0.75, -1, 0.05, -0.42, 0.2, -0.36]); b("#2f6fd0", -0.8, -0.3, 1.6, 0.95); b("#f4c430", -0.8, -0.12, 1.6, 0.1); b("#f4c430", -0.8, 0.45, 1.6, 0.1); c("#fff6e0", 0, -0.3, 0.8, 0.22); }
+}
+// With hard clues the things hide deeper.
+function peek(d, a, n, kind, x, y, z) { var deep = a.hard ? z * 0.38 : 0, side = kind === "cloth" || kind === "trunk"; drawThing(d, n, side ? x + deep : x, side ? y : y + deep, z); }
+// A place that hides the lower half, or the right half, of what is behind it.
+function drawPlace(d, kind, col, x, y, z) {
+  if (kind === "cloth") { d.r(col, x + z * 0.05, y - z * 1.25, z * 1.45, z * 2.5); [0.35, 0.75, 1.15].forEach(function (k) { d.r("#ffffff", x + z * k, y - z * 1.25, z * 0.07, z * 2.5); }); }
+  else if (kind === "trunk") { d.r(col, x + z * 0.02, y - z * 1.25, z * 0.95, z * 2.5); d.r("#3d2a18", x + z * 0.3, y - z * 0.9, z * 0.08, z * 0.8); d.r("#3d2a18", x + z * 0.6, y - z * 0.1, z * 0.08, z * 0.9); }
+  else if (kind === "mound") { for (var i = 0, half = []; i <= 14; i++) half.push(x - z * 1.6 * Math.cos(i * Math.PI / 14), y + z * 1.25 - z * 1.25 * Math.sin(i * Math.PI / 14)); d.poly(col, half); }
+  else if (kind === "bush") { [[-0.95, 0.8, 0.62], [0, 0.65, 0.72], [0.95, 0.8, 0.62]].forEach(function (b) { d.e(col, x + z * b[0], y + z * b[1], z * b[2], z * b[2]); }); }
+  else if (kind === "water") { d.r(col, x - z * 1.6, y + z * 0.15, z * 3.2, z * 1.1); [0.35, 0.75].forEach(function (k, i) { d.r("#ffffff", x - z * (1.2 - i * 0.7), y + z * k, z * 1.1, z * 0.07); }); }
+  else { d.r(col, x - z * 1.5, y + z * 0.08, z * 3, z * 1.17); d.r("#ffffff", x - z * 1.5, y + z * 0.08, z * 3, z * 0.09); d.e("#ffffff", x, y + z * 0.7, z * 0.12, z * 0.12); }
+}
+
 // ---- The end of every game: stars, coins, the best score, and a happy child.
 function roomOver(st, m, key, part, score, max, words, less, number) {
   var a = st.arg, g = roomGame(a.g), k = cur(st), r = score / max, stars = r >= 0.9 ? 3 : r >= 0.6 ? 2 : 1, B = st.gr.best, n = number !== undefined ? number : score, coins = 20 + stars * 20, was = B[key], record = !was || (less ? n < was[2] : n > was[2]);
@@ -160,11 +227,11 @@ function roomOver(st, m, key, part, score, max, words, less, number) {
   if (a.g === "trivia" && score === max) badge(st, m, "trivia");
   if (stars === 3) { st.gr.won = st.gr.won || []; if (st.gr.won.indexOf(a.g) < 0) st.gr.won.push(a.g); if (st.gr.won.length === ROOMGAMES.length) badge(st, m, "allgames"); }
   did(st, m, "room", k); if (st.stats.room >= 10) badge(st, m, "room10");
-  to(st, "gover", { g: a.g, stars: stars, words: words, again: a.g === "match" ? a.lv : a.g === "trivia" ? a.sub : a.start || 0 });
+  to(st, "gover", { g: a.g, stars: stars, words: words, hard: a.hard, again: a.g === "hide" ? a.sc : a.g === "match" ? a.lv : a.g === "trivia" ? a.sub : a.start || 0 });
 }
 PAGES.gover = function (st, a) {
   var g = roomGame(a.g), kid = cur(st);
-  return { title: g[1] + ": the end", text: kid.name + (stageNo(kid) >= 5 ? " wants to play again." : " watched the whole game from your lap."), choices: [["Play again", function (m) { if (a.g === "match") startMatch(st, m, a.again); else if (a.g === "bag" || a.g === "band") startEcho(st, m, a.g, a.again); else startQuiz(st, m, a.g, a.again); }], ["Another game", function () { to(st, "gameroom"); }], ["Back home", function (m) { home(st, m); }]], back: function () { to(st, "gameroom"); } };
+  return { title: g[1] + ": the end", text: kid.name + (stageNo(kid) >= 5 ? " wants to play again." : " watched the whole game from your lap."), choices: [["Play again", function (m) { if (a.g === "hide") startHide(st, m, a.again, a.hard); else if (a.g === "match") startMatch(st, m, a.again); else if (a.g === "bag" || a.g === "band") startEcho(st, m, a.g, a.again); else startQuiz(st, m, a.g, a.again); }], ["Another game", function () { to(st, "gameroom"); }], ["My best scores", function () { to(st, "gscores"); }], ["Back home", function (m) { home(st, m); }]], back: function () { to(st, "gameroom"); } };
 };
 // For the tests: which choice is the right one now? -1 when it does not matter.
 function robotChoice(st) {
@@ -172,6 +239,8 @@ function robotChoice(st) {
   if (st.page === "gquiz") return question(a).right;
   if (st.page === "gback") return a.opts.indexOf(a.list[a.i]);
   if (st.page === "gmatch") { if (a.open < 0) { for (i = 0; a.done.indexOf(i) >= 0; i++); return i; } for (j = 0; j === a.open || a.cards[j] >> 1 !== a.cards[a.open] >> 1; j++); return j; }
+  if (st.page === "ghide") return a.at.findIndex(function (n, q) { return a.list.indexOf(n) >= 0 && a.done.indexOf(q) < 0; });
+  if (st.page === "glook") return hideLeft(a).indexOf(a.at[a.p]) >= 0 ? hideLeft(a).indexOf(a.at[a.p]) : hideLeft(a).length;
   return st.page === "gecho" || st.page === "ganswer" ? 0 : -1;
 }
 
@@ -179,19 +248,29 @@ function robotChoice(st) {
 function sceneTap(st, x, y) {
   var cols, row;
   if (st.page === "gmatch") { cols = st.arg.cards.length / 2; row = Math.floor((y - 0.19) / 0.4); return y < 0.19 || row > 1 || x < 0 || x >= 1 ? -1 : row * cols + Math.floor(x * cols); }
+  if (st.page === "ghide") return y < 0.17 || y >= 1 || x < 0 || x >= 1 ? -1 : Math.floor((y - 0.17) / 0.2767) * 3 + Math.floor(x * 3);
   if (st.page === "gback" && st.arg.g === "band") return y < 0.2 || y > 0.88 || x < 0 || x >= 1 ? -1 : Math.floor(x * 4);
   return -1;
 }
 // ---- The picture of a game. Returns false when this page has no picture of its own.
 function gameScene(st, W, H, d) {
   var p = st.page, a = st.arg, u = H / 100, i, n, cols, cw, ch, x, y, text, size, fit = function (t, wide, big) { return Math.min(big, wide * 1.35 / Math.max(3, t.length)); };
-  if (!/^g(ameroom|scores|level|quiz|answer|match|echo|back|over)$/.test(p)) return false;
+  if (!/^g(ameroom|scores|level|quiz|answer|match|echo|back|over|hide|look)$/.test(p)) return false;
   d.r("#fdf1d8", 0, 0, W, H); d.r("#7b3f63", 0, 0, W, u * 17); text = a.g ? roomGame(a.g)[1] : "The Game Room"; d.tx("#ffffff", W / 2, u * 12.5, u * 10, text);
   if (p === "gquiz" || p === "ganswer") {
     n = a.ask.length; for (i = 0; i < n; i++) { x = W * (i + 0.5) / n; d.e(i < a.res.length ? (a.res[i] ? "#2f8f4e" : "#c9414f") : i === a.i ? "#f4c430" : "#d9c9a6", x, u * 30, u * 6, u * 6); d.tx(i === a.i && i >= a.res.length ? "#2b1a14" : i < a.res.length ? "#ffffff" : "#5b4a2a", x, u * 33, u * 8, i < a.res.length ? (a.res[i] ? "+" : "x") : String(i + 1)); }
     if (p === "ganswer") { d.tx(a.res[a.i] ? "#1f6f39" : "#a32734", W / 2, u * 72, u * 22, a.res[a.i] ? "Right!" : "Not this time"); } else { d.child(cur(st), W * 0.3, u * 55, u * 11, false); d.tx("#7b3f63", W * 0.62, u * 82, u * 44, a.g === "sound" ? "..." : "?"); }
     return true;
   }
+  if (p === "ghide") {
+    d.r(HIDEOUTS[a.sc][1], 0, u * 17, W, H); d.r(HIDEOUTS[a.sc][2], 0, u * 72, W, u * 28);
+    HIDEOUTS[a.sc][3].forEach(function (q, j) {   // found things stand in front, the others peek out
+      var it = a.at[j], done = a.done.indexOf(j) >= 0, z = u * 10; x = W * (j % 3 + 0.5) / 3; y = u * (31 + Math.floor(j / 3) * 27.6);
+      if (it >= 0 && !done) peek(d, a, it, q[1], x, y - z * 0.1, z * 0.95); drawPlace(d, q[1], q[2], x, y, z); if (it >= 0 && done) { d.e("#ffffff", x, y, z * 1.15, z * 1.15); drawThing(d, it, x, y, z * 0.8); }
+      d.e("#ffffff", x - W / 6 + u * 5, y - u * 8, u * 4.2, u * 4.2); d.tx("#2b1a14", x - W / 6 + u * 5, y - u * 5.6, u * 6.5, String(j + 1)); });
+    return true;
+  }
+  if (p === "glook") { n = HIDEOUTS[a.sc][3][a.p]; d.r(HIDEOUTS[a.sc][1], 0, u * 17, W, H); d.r(HIDEOUTS[a.sc][2], 0, u * 85, W, u * 15); peek(d, a, a.at[a.p], n[1], W / 2, u * 53, u * 29); drawPlace(d, n[1], n[2], W / 2, u * 57, u * 31); return true; }
   if (p === "gmatch") {
     n = a.cards.length; cols = n / 2; cw = W / cols; ch = u * 40;
     a.cards.forEach(function (c, q) {
