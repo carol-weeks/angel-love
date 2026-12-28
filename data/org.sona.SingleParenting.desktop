@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Single Parenting
+Comment=Adopt a baby or a child, and be a loving single mom or dad. For blind and sighted players
+Exec=single-parenting
+Icon=org.sona.SingleParenting
+Terminal=false
+Categories=Game;Simulation;
+Keywords=baby;adoption;parent;family;pets;orphanage;accessible;blind;
