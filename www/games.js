@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Angel Love: the Game Room. Ten games that never hurry. Questions and cards are in gamedata.js.
+// Angel Love: the Game Room. The games that never hurry; the card games with bots are in cards.js. Questions and cards are in gamedata.js.
 // Everything can be heard, and everything can be seen. It loads after family.js and adds pages to PAGES.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
@@ -9,7 +9,7 @@ function heard(m, start) { return !!m && m.k.some(function (x) { return x.v && x
 function numbered(list) { return list.map(function (x, i) { return (i + 1) + ": " + x + "."; }).join(" "); }
 
 PAGES.gameroom = function (st) {
-  return { title: "The Game Room", text: "Which game shall we play? Every game gives coins, and time together with NAME.".replace("NAME", cur(st).name), prompt: "Which game shall we play?", focus: st.arg.f, choices: ROOMGAMES.map(function (g) { return [g[1], function (m) { startRoomGame(st, m, g[0]); }]; }).concat(ROOMGAMES.length < 10 ? [["My best scores", function () { to(st, "gscores"); }]] : []), back: function () { to(st, "play"); } };
+  return { title: "The Game Room", text: "Which game shall we play? Every game gives coins, and time together with NAME.".replace("NAME", cur(st).name), prompt: "Which game shall we play?", focus: st.arg.f, choices: ROOMGAMES.filter(function (g) { return g[0] === "match" || CARDGAMES.indexOf(g[0]) < 0; }).map(function (g) { return g[0] === "match" ? ["Card games: Go Fish, Rainbow Cards, Stack Race, matching", function (m) { snd(m, "paper"); to(st, "gcards"); }] : [g[1], function (m) { startRoomGame(st, m, g[0]); }]; }), back: function () { to(st, "play"); } };
 };
 PAGES.gscores = function (st) {
   var B = st.gr.best, a = [];
@@ -17,17 +17,18 @@ PAGES.gscores = function (st) {
   return { title: "My best scores", text: a.length ? a.join("\n") + "\nGames played here: " + (st.stats.room || 0) + "." : "There are no scores yet. Play a game first!", choices: [["Back to the Game Room", function () { to(st, "gameroom"); }]], back: function () { to(st, "gameroom"); } };
 };
 function startRoomGame(st, m, id) {
-  if (/^(trivia|match|bag|band|hide)$/.test(id)) { vo(st, m, "gi_" + id, 0); to(st, "glevel", { g: id }); return; }
+  if (/^(trivia|match|bag|band|hide|fish|rainbow|stack)$/.test(id)) { vo(st, m, "gi_" + id, 0); to(st, "glevel", { g: id }); return; }
   vo(st, m, "gi_" + id, 0); startQuiz(st, m, id, 0);
 }
 var MATCH_LEVELS = [["same", 3, "Sounds, small table, 6 cards"], ["same", 4, "Sounds, medium table, 8 cards"], ["same", 5, "Sounds, large table, 10 cards"], ["go", 3, "What goes together, 6 cards"], ["go", 4, "What goes together, 8 cards"], ["go", 5, "What goes together, 10 cards"]];
 PAGES.glevel = function (st, a) {
   var g = roomGame(a.g), c;
   if (a.g === "trivia") c = TRIVIA.map(function (t, i) { return [t[1], function (m) { startQuiz(st, m, "trivia", i); }]; }).concat([["A mix of everything", function (m) { startQuiz(st, m, "trivia", -1); }]]);
+  else if (BOTGAMES.indexOf(a.g) >= 0) c = cardLevels(a.g).map(function (x, i) { return [x, function (m) { startCards(st, m, a.g, i); }]; });
   else if (a.g === "match") c = MATCH_LEVELS.map(function (l, i) { return [l[2], function (m) { startMatch(st, m, i); }]; });
   else if (a.g === "hide") c = HIDEOUTS.map(function (h, i) { return [h[0], function (m) { startHide(st, m, i, st.gr.hard); }]; }).concat([["Grandma's clues: " + (st.gr.hard ? "hard" : "easy"), function (m) { st.gr.hard = st.gr.hard ? 0 : 1; a.f = 6; snd(m, "click"); w(m, "Grandma's clues are " + (st.gr.hard ? "hard" : "easy") + " now."); }]]);
   else c = [["Easy, start with 2", 2], ["Medium, start with 3", 3], ["Hard, start with 4", 4]].map(function (l) { return [l[0], function (m) { startEcho(st, m, a.g, l[1]); }]; });
-  return { title: g[1], text: g[3], prompt: a.f ? "" : g[3], focus: a.f, choices: c, back: function () { to(st, "gameroom"); } };
+  return { title: g[1], text: g[3], prompt: a.f ? "" : g[3], focus: a.f, choices: c, back: function () { to(st, CARDGAMES.indexOf(a.g) >= 0 ? "gcards" : "gameroom"); } };
 };
 
 // ---- The games with questions: trivia, sound, safe, would, rhyme and money.
@@ -225,13 +226,13 @@ function roomOver(st, m, key, part, score, max, words, less, number) {
   w(m, upper(words) + ", " + plural(stars, "star") + ". You get " + coins + " coins." + (record && was ? " That is a new record!" : ""));
   up(k, { fun: 18 + stars * 5, love: 6, rest: -3 }); pass(st, 15); if (k.log.acts.indexOf(g[4]) < 0) k.log.acts.push(g[4]);
   if (a.g === "trivia" && score === max) badge(st, m, "trivia");
-  if (stars === 3) { st.gr.won = st.gr.won || []; if (st.gr.won.indexOf(a.g) < 0) st.gr.won.push(a.g); if (st.gr.won.length === ROOMGAMES.length) badge(st, m, "allgames"); }
+  if (stars === 3) { st.gr.won = st.gr.won || []; if (st.gr.won.indexOf(a.g) < 0) st.gr.won.push(a.g); if (ROOMGAMES.every(function (x) { return BOTGAMES.indexOf(x[0]) >= 0 || st.gr.won.indexOf(x[0]) >= 0; })) badge(st, m, "allgames"); }
   did(st, m, "room", k); if (st.stats.room >= 10) badge(st, m, "room10");
-  to(st, "gover", { g: a.g, stars: stars, words: words, hard: a.hard, again: a.g === "hide" ? a.sc : a.g === "match" ? a.lv : a.g === "trivia" ? a.sub : a.start || 0 });
+  to(st, "gover", { g: a.g, stars: stars, words: words, hard: a.hard, again: BOTGAMES.indexOf(a.g) >= 0 ? a.lv : a.g === "hide" ? a.sc : a.g === "match" ? a.lv : a.g === "trivia" ? a.sub : a.start || 0 });
 }
 PAGES.gover = function (st, a) {
   var g = roomGame(a.g), kid = cur(st);
-  return { title: g[1] + ": the end", text: kid.name + (stageNo(kid) >= 5 ? " wants to play again." : " watched the whole game from your lap."), choices: [["Play again", function (m) { if (a.g === "hide") startHide(st, m, a.again, a.hard); else if (a.g === "match") startMatch(st, m, a.again); else if (a.g === "bag" || a.g === "band") startEcho(st, m, a.g, a.again); else startQuiz(st, m, a.g, a.again); }], ["Another game", function () { to(st, "gameroom"); }], ["My best scores", function () { to(st, "gscores"); }], ["Back home", function (m) { home(st, m); }]], back: function () { to(st, "gameroom"); } };
+  return { title: g[1] + ": the end", text: kid.name + (stageNo(kid) >= 5 ? " wants to play again." : " watched the whole game from your lap."), choices: [["Play again", function (m) { if (BOTGAMES.indexOf(a.g) >= 0) startCards(st, m, a.g, a.again); else if (a.g === "hide") startHide(st, m, a.again, a.hard); else if (a.g === "match") startMatch(st, m, a.again); else if (a.g === "bag" || a.g === "band") startEcho(st, m, a.g, a.again); else startQuiz(st, m, a.g, a.again); }], ["Another game", function () { to(st, "gameroom"); }], ["My best scores", function () { to(st, "gscores"); }], ["Back home", function (m) { home(st, m); }]], back: function () { to(st, "gameroom"); } };
 };
 // For the tests: which choice is the right one now? -1 when it does not matter.
 function robotChoice(st) {
@@ -241,12 +242,14 @@ function robotChoice(st) {
   if (st.page === "gmatch") { if (a.open < 0) { for (i = 0; a.done.indexOf(i) >= 0; i++); return i; } for (j = 0; j === a.open || a.cards[j] >> 1 !== a.cards[a.open] >> 1; j++); return j; }
   if (st.page === "ghide") return a.at.findIndex(function (n, q) { return a.list.indexOf(n) >= 0 && a.done.indexOf(q) < 0; });
   if (st.page === "glook") return hideLeft(a).indexOf(a.at[a.p]) >= 0 ? hideLeft(a).indexOf(a.at[a.p]) : hideLeft(a).length;
+  if (/^gc/.test(st.page)) return 0;
   return st.page === "gecho" || st.page === "ganswer" ? 0 : -1;
 }
 
 // A tap or a click on the picture, x and y from 0 to 1: which choice is it? -1 for none.
 function sceneTap(st, x, y) {
   var cols, row;
+  if (/^gc/.test(st.page)) return cardTap(st, x, y);
   if (st.page === "gmatch") { cols = st.arg.cards.length / 2; row = Math.floor((y - 0.19) / 0.4); return y < 0.19 || row > 1 || x < 0 || x >= 1 ? -1 : row * cols + Math.floor(x * cols); }
   if (st.page === "ghide") return y < 0.17 || y >= 1 || x < 0 || x >= 1 ? -1 : Math.floor((y - 0.17) / 0.2767) * 3 + Math.floor(x * 3);
   if (st.page === "gback" && st.arg.g === "band") return y < 0.2 || y > 0.88 || x < 0 || x >= 1 ? -1 : Math.floor(x * 4);
@@ -255,13 +258,14 @@ function sceneTap(st, x, y) {
 // ---- The picture of a game. Returns false when this page has no picture of its own.
 function gameScene(st, W, H, d) {
   var p = st.page, a = st.arg, u = H / 100, i, n, cols, cw, ch, x, y, text, size, fit = function (t, wide, big) { return Math.min(big, wide * 1.35 / Math.max(3, t.length)); };
-  if (!/^g(ameroom|scores|level|quiz|answer|match|echo|back|over|hide|look)$/.test(p)) return false;
+  if (!/^g(ameroom|scores|level|quiz|answer|match|echo|back|over|hide|look|c[a-z]+)$/.test(p)) return false;
   d.r("#fdf1d8", 0, 0, W, H); d.r("#7b3f63", 0, 0, W, u * 17); text = a.g ? roomGame(a.g)[1] : "The Game Room"; d.tx("#ffffff", W / 2, u * 12.5, u * 10, text);
   if (p === "gquiz" || p === "ganswer") {
     n = a.ask.length; for (i = 0; i < n; i++) { x = W * (i + 0.5) / n; d.e(i < a.res.length ? (a.res[i] ? "#2f8f4e" : "#c9414f") : i === a.i ? "#f4c430" : "#d9c9a6", x, u * 30, u * 6, u * 6); d.tx(i === a.i && i >= a.res.length ? "#2b1a14" : i < a.res.length ? "#ffffff" : "#5b4a2a", x, u * 33, u * 8, i < a.res.length ? (a.res[i] ? "+" : "x") : String(i + 1)); }
     if (p === "ganswer") { d.tx(a.res[a.i] ? "#1f6f39" : "#a32734", W / 2, u * 72, u * 22, a.res[a.i] ? "Right!" : "Not this time"); } else { d.child(cur(st), W * 0.3, u * 55, u * 11, false); d.tx("#7b3f63", W * 0.62, u * 82, u * 44, a.g === "sound" ? "..." : "?"); }
     return true;
   }
+  if (/^gc/.test(p) && cardScene(st, W, H, d)) return true;
   if (p === "ghide") {
     d.r(HIDEOUTS[a.sc][1], 0, u * 17, W, H); d.r(HIDEOUTS[a.sc][2], 0, u * 72, W, u * 28);
     HIDEOUTS[a.sc][3].forEach(function (q, j) {   // found things stand in front, the others peek out

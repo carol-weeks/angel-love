@@ -92,3 +92,11 @@ LINES.gbag = ["gran", BAG.map(function (x) { return x.charAt(0).toUpperCase() + 
 // Hidden picture: the clear glimpses come first, and then the harder ones.
 LINES.ghide = ["gran", HIDDEN.map(function (h) { return h[1]; }).concat(HIDDEN.map(function (h) { return h[2]; }))];
 LINES.ghideno = ["gran", ["Nothing is hiding here, dear. Let us look somewhere else.", "Only dust. Let us try another place."]];
+// The card games with bots.
+[["fish", "gran", "Get your fishing rod, dear. We are playing Go Fish!"], ["rainbow", "ollie", "Rainbow Cards! Match the color, or match the number. And watch out for me!"], ["stack", "clara", "Stack Race! We count to twelve, again and again. Who empties the goal pile first?"]].forEach(function (x) { LINES["gi_" + x[0]] = [x[1], [x[2]]]; });
+[["gran", "I am ready, dear. Be gentle with an old lady.", "I win! Oh my, I still have it.", "Well, look at that! You beat me fair and square.", "I have one card left, dear!", ["Oh dear, all those cards!", "That was not very nice, sweetheart!"], ["Go fish, dear!", "No, dear. Go fish!"], "Here you are, sweetheart."],
+ ["ollie", "Deal me in! I have been practicing.", "Ha! I win! Good game, everybody.", "You win! I want a rematch.", "Watch out, one card left!", ["Oh no! More cards!", "I will remember that one!"], ["Go fish, my friend!", "Nope! Go fish!"], "Drat. Here, take them."],
+ ["clara", "How lovely. I will shuffle, and you begin.", "I win! What a nice surprise.", "You win! That was beautifully played.", "Only one card left for me.", ["Oh! My poor hand is so full now.", "Well, that changes my story."], ["Go fish, little one.", "I am sorry. Go fish!"], "Yes, I do. Here you are."]].forEach(function (b) {
+  ["hi", "win", "lose", "last", "take", "fish", "give"].forEach(function (k, i) { LINES["gb_" + k + "_" + b[0]] = [b[0], [].concat(b[i + 1])]; });
+  LINES["gf_" + b[0]] = [b[0], ["aces", "twos", "threes", "fours", "fives", "sixes", "sevens", "eights", "nines", "tens", "jacks", "queens", "kings"].map(function (r) { return "Do you have any " + r + "?"; })]; });
+["mom", "dad"].forEach(function (p) { LINES[p + "_last"] = [p, ["Last card!"]]; LINES[p + "_fish"] = [p, ["No, go fish!"]]; });

@@ -2,7 +2,7 @@
 // Plays Angel Love with a robot that makes choices, and checks every screen: node tests/test_family.js [games] [first seed]
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 const fs = require("fs"), path = require("path"), www = path.join(__dirname, "..", "www");
-const G = (0, eval)(["world.js", "gamedata.js", "lines.js", "family.js", "games.js", "saves.js"].map(f => fs.readFileSync(path.join(www, f), "utf8")).join("\n;\n") + `\n;({ CLOTHES, KINDS, TOYS, FOODS, STEPS, LIVES, PLACES, ROOM, QUESTS, GOALS, BADGES, QUESTIONS, LINES, CAST, PAGES, SONGS, BOOKS, PETS, MILESTONES, CHECK, makeRng, newState, fixState, view, enterGame, journal, liveTick, liveKey, robotKey, robotChoice, sceneTap, question, TRIVIA, SITUATIONS, HOUSE, RHYMES, HEAR, PAIRS, BAND, ROOMGAMES, HIDDEN, HIDEOUTS, sceneOps, gameKey, makeBackup, readBackup, stageNo, dayKey, clock: f => { clockNow = f; } })`);
+const G = (0, eval)(["world.js", "gamedata.js", "lines.js", "family.js", "games.js", "cards.js", "saves.js"].map(f => fs.readFileSync(path.join(www, f), "utf8")).join("\n;\n") + `\n;({ CLOTHES, KINDS, TOYS, FOODS, STEPS, LIVES, PLACES, ROOM, QUESTS, GOALS, BADGES, QUESTIONS, LINES, CAST, PAGES, SONGS, BOOKS, PETS, MILESTONES, CHECK, makeRng, newState, fixState, view, enterGame, journal, liveTick, liveKey, robotKey, robotChoice, sceneTap, question, TRIVIA, SITUATIONS, HOUSE, RHYMES, HEAR, PAIRS, BAND, ROOMGAMES, HIDDEN, HIDEOUTS, startRoomGame, tableText, BOTGAMES, CARDGAMES, sceneOps, gameKey, makeBackup, readBackup, stageNo, dayKey, clock: f => { clockNow = f; } })`);
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const has = (folder, id) => fs.existsSync(path.join(www, folder, id + ".flac")), missing = new Set(), pages = new Set(), said = new Set();
 const sound = s => { if (s && !has("sfx", s)) missing.add(s); };
@@ -72,21 +72,31 @@ for (let g = first; g < first + games; g++) {
     days += st.day;
   } catch (e) { console.log("game " + g + ", page " + st.page + " " + JSON.stringify(st.arg)); throw e; }
 }
+// Cards never get lost and are never doubled; B tells the table; leaving and going on keeps the game.
+const wins = {};
+function cardsOk(st, q, s) {
+  const a = st.arg; if (!a.hands) return; const all = [].concat(...a.hands, a.deck);
+  if (a.g === "fish") ok(new Set(all).size === all.length && all.length + 4 * a.books.reduce((x, y) => x + y, 0) === 52, "fish cards");
+  if (a.g === "rainbow") ok(all.length + a.pile.length + 1 === 108, "rainbow cards " + all.length);
+  if (a.g === "stack") ok(all.length + [].concat(...a.goal, ...a.piles, a.out, ...a.sides.map(x => [].concat(...x))).length === 162, "stack cards");
+  const t = G.gameKey(st, "b").text; ok(/Grandma Rose has/.test(t) && !/undefined|NaN/.test(t), "the table: " + t);
+  if (q === 3 && s.back) { const was = JSON.stringify(a), pg = st.page; s = s.back(); if (st.page === "gcards") { screenOk(st, s); s = find(s, "Go on with"); ok(st.page === pg && JSON.stringify(st.arg) === was, "the game goes on"); } else { st.page = pg; } }
+}
 // The Game Room: every game and every level is played to the end, once all right and once all wrong.
 {
   const st = G.newState(3), r = G.makeRng(9); let s = begin(st, r, { mom: 1, n: 1 }); s = s.choices[4].go(); let ends = 0;
   G.ROOMGAMES.forEach((g, n) => { for (let lv = 0; lv < 7; lv++) for (const good of [true, false]) {
-    st.page = "gameroom"; st.arg = {}; st.min = 500; s = G.view(st); screenOk(st, s); s = s.choices[n].go(); screenOk(st, s);
+    st.page = "gameroom"; st.arg = {}; st.min = 500; s = G.view(st); screenOk(st, s); if (G.CARDGAMES.includes(g[0])) { s = s.choices[1].go(); screenOk(st, s); } s = find(s, g[1]); screenOk(st, s); const bots = G.BOTGAMES.includes(g[0]);
     if (st.page === "glevel") { if (lv >= s.choices.length) continue; s = s.choices[lv].go(); if (st.page === "glevel") { screenOk(st, s); s = s.choices[lv % 6].go(); } } else if (lv) continue;
     const games = st.stats.room || 0, first = {}; let q = 0;
-    while (st.page !== "gover" && q++ < 400) { screenOk(st, s); ok(s.focus < s.choices.length, "the focus"); const c = JSON.parse(JSON.stringify(st)); screenOk(c, G.view(c)); let k = G.robotChoice(st); ok(k >= 0 && k < s.choices.length, "the robot is lost on " + st.page); if (!good && st.page === "gquiz") k = (k + 1) % G.question(st.arg).opts.length; if (!good && st.page === "gback") k = (k + 1) % st.arg.opts.length; if (!good && st.page === "ghide" && q < 25) k = q % 10; if (!good && st.page === "glook" && q < 25) k = (k + 1) % (s.choices.length - 1); if (!good && st.page === "gmatch" && q < 9) k = q % s.choices.length; s = s.choices[k].go(); }
-    screenOk(st, s); ok(st.page === "gover" && st.stats.room === games + 1, "the end of " + g[1]); ok(good ? st.arg.stars === 3 : /match|hide/.test(g[0]) || st.arg.stars === 1, g[1] + " stars " + st.arg.stars); ends++; s = s.choices[0].go(); screenOk(st, s); ok(st.page !== "gover", "again");
+    while (st.page !== "gover" && q++ < 5000) { if (bots) cardsOk(st, q, s); screenOk(st, s); ok(s.focus < s.choices.length, "the focus"); const c = JSON.parse(JSON.stringify(st)); screenOk(c, G.view(c)); let k = G.robotChoice(st); ok(k >= 0 && k < s.choices.length, "the robot is lost on " + st.page); if (!good && st.page === "gquiz") k = (k + 1) % G.question(st.arg).opts.length; if (!good && st.page === "gback") k = (k + 1) % st.arg.opts.length; if (!good && st.page === "ghide" && q < 25) k = q % 10; if (!good && st.page === "glook" && q < 25) k = (k + 1) % (s.choices.length - 1); if (!good && st.page === "gmatch" && q < 9) k = q % s.choices.length; if (bots) { const pl = s.choices.filter(c => !/^(Keep|Something else|Another card|Ask for something|The page before)/.test(c.label)); s = pl[good ? 0 : Math.floor(r() * pl.length)].go(); if (st.page === "gover") wins[g[0]] = (wins[g[0]] || 0) + (st.arg.stars === 3); continue; } s = s.choices[k].go(); }
+    screenOk(st, s); ok(st.page === "gover" && st.stats.room === games + 1, "the end of " + g[1]); ok(bots ? st.arg.stars > 0 : good ? st.arg.stars === 3 : /match|hide/.test(g[0]) || st.arg.stars === 1, g[1] + " stars " + st.arg.stars); ends++; s = s.choices[0].go(); screenOk(st, s); ok(st.page !== "gover", "again");
   } });
   ["trivia", "room10", "allgames"].forEach(b => ok(st.badges.includes(b), "badge " + b)); st.page = "gscores"; s = G.view(st); screenOk(st, s); ok(s.text.split("\n").length > 18, "scores: " + s.text);
   st.page = "glevel"; st.arg = { g: "match" }; G.view(st).choices[2].go(); ok(G.sceneTap(st, 0.7, 0.3) === 3 && G.sceneTap(st, 0.99, 0.95) === 9 && G.sceneTap(st, 0.5, 0.1) === -1, "tapping a card");
   st.page = "glevel"; st.arg = { g: "hide" }; G.view(st).choices[0].go(); ok(G.sceneTap(st, 0.1, 0.2) === 0 && G.sceneTap(st, 0.5, 0.55) === 4 && G.sceneTap(st, 0.9, 0.95) === 8, "tapping a place");
   const seen = new Set(); for (let i = 0; i < 2; i++) { st.page = "glevel"; st.arg = { g: "trivia" }; G.view(st).choices[6].go(); st.arg.ask.forEach(a => seen.add(a[0])); } ok(seen.size === 20, "no question comes back at once");
-  console.log("the Game Room: " + ends + " games to the end");
+  console.log("won against the bots: " + JSON.stringify(wins)); console.log("the Game Room: " + ends + " games to the end");
 }
 // A careful parent has a happy child, enough money, and sees the milestones.
 {

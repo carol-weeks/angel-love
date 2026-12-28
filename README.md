@@ -24,7 +24,7 @@ Play in a web browser, on an iPhone too: https://sona-groop.github.io/angel-love
 
 ## The Game Room
 
-Ten games that never hurry, for blind and sighted players: Parent Trivia with 72 questions in six groups, a matching game with sounds or with things that go together, whose sound is it, pack the diaper bag, the baby band, safe or not safe, what would you do, finish the rhyme, shopping with coins, and a hidden picture game with six pictures. There, nine places are the nine number keys, things peek out in the drawing, and Grandma says what she can see of them. The questions are spoken by recorded voices, the answers are read aloud, and every game has a picture. Best scores are kept.
+Thirteen games that never hurry, for blind and sighted players. Three are card games with one, two or three bots who have voices of their own: Go Fish, Rainbow Cards (match a color or a number) and Stack Race (count from 1 to 12). The others are: Parent Trivia with 72 questions in six groups, a matching game with sounds or with things that go together, whose sound is it, pack the diaper bag, the baby band, safe or not safe, what would you do, finish the rhyme, shopping with coins, and a hidden picture game with six pictures. There, nine places are the nine number keys, things peek out in the drawing, and Grandma says what she can see of them. The questions are spoken by recorded voices, the answers are read aloud, and every game has a picture. Best scores are kept.
 
 ## Going out
 

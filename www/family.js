@@ -149,7 +149,7 @@ function moneyText(st) { return "You have " + st.coins + " coins. In the house: 
 function clockText(st) { return "It is " + timeText(st.min) + ", on day " + st.day + ". " + WEATHER[st.weather][1] + " outside."; }
 function gameKey(st, key) {
   if (!st.kids.length || st.page === "live") return null;
-  var t = key === "b" ? st.kids.map(function (k) { return statusText(k) + " " + needsText(k); }).join("\n") + (st.pets.length ? "\n" + st.pets.map(petStatus).join("\n") : "") : key === "g" ? goalsText(st) : key === "m" ? moneyText(st) : key === "t" ? clockText(st) : null;
+  var t = key === "b" && tableText(st) ? tableText(st) : key === "b" ? st.kids.map(function (k) { return statusText(k) + " " + needsText(k); }).join("\n") + (st.pets.length ? "\n" + st.pets.map(petStatus).join("\n") : "") : key === "g" ? goalsText(st) : key === "m" ? moneyText(st) : key === "t" ? clockText(st) : null;
   return t ? { text: t, talk: [] } : null;
 }
 
