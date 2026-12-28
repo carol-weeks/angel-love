@@ -26,7 +26,7 @@ PAGES.glevel = function (st, a) {
   if (a.g === "trivia") c = TRIVIA.map(function (t, i) { return [t[1], function (m) { startQuiz(st, m, "trivia", i); }]; }).concat([["A mix of everything", function (m) { startQuiz(st, m, "trivia", -1); }]]);
   else if (BOTGAMES.indexOf(a.g) >= 0) c = cardLevels(a.g).map(function (x, i) { return [x, function (m) { startCards(st, m, a.g, i); }]; });
   else if (a.g === "match") c = MATCH_LEVELS.map(function (l, i) { return [l[2], function (m) { startMatch(st, m, i); }]; });
-  else if (a.g === "hide") c = HIDEOUTS.map(function (h, i) { return [h[0], function (m) { startHide(st, m, i, st.gr.hard); }]; }).concat([["Grandma's clues: " + (st.gr.hard ? "hard" : "easy"), function (m) { st.gr.hard = st.gr.hard ? 0 : 1; a.f = 6; snd(m, "click"); w(m, "Grandma's clues are " + (st.gr.hard ? "hard" : "easy") + " now."); }]]);
+  else if (a.g === "hide") c = [["Play level " + (hideNext(st) + 1) + ": " + lower(HIDEOUTS[hideNext(st) % 6][0]), function (m) { startLevel(st, m, hideNext(st)); }], ["Choose a level", function () { to(st, "ghlevels"); }], ["Free play: choose a picture", function () { to(st, "gfree", { g: "hide" }); }]];
   else c = [["Easy, start with 2", 2], ["Medium, start with 3", 3], ["Hard, start with 4", 4]].map(function (l) { return [l[0], function (m) { startEcho(st, m, a.g, l[1]); }]; });
   return { title: g[1], text: g[3], prompt: a.f ? "" : g[3], focus: a.f, choices: c, back: function () { to(st, CARDGAMES.indexOf(a.g) >= 0 ? "gcards" : "gameroom"); } };
 };
@@ -153,15 +153,36 @@ function echoed(st, m, n, at) {
 }
 
 // ---- The hidden picture. Nine places: five things from the list, three other things, and one place with nothing.
-function startHide(st, m, sc, hard) {
-  var things = shuffle(st, HIDDEN.map(function (h, i) { return i; })).slice(0, 8);
-  snd(m, "sparkle"); to(st, "ghide", { g: "hide", sc: sc, hard: hard ? 1 : 0, list: things.slice(0, 5), at: shuffle(st, things.concat([-1])), done: [], saw: [], wrong: 0, f: 0, first: 1 });
+function hideLevels(st) { var L = st.gr.lev; if (!L || !Array.isArray(L.stars)) L = st.gr.lev = { open: 1, stars: [], tries: 0 }; return L; }
+function hideNext(st) { var L = hideLevels(st), i; for (i = 0; i < L.open; i++) if (!L.stars[i]) return i; return L.open - 1; }
+function levelName(n) { return "Level " + (n + 1) + ", " + lower(HIDEOUTS[n % 6][0]); }
+function startLevel(st, m, n) { var S = HIDE_STAGES[Math.floor(n / 6)]; startHide(st, m, n % 6, S[3], n); w(m, "Level " + (n + 1) + ", stage " + S[0] + ". Find " + S[1] + " things. You may make " + S[4] + " mistakes."); }
+PAGES.ghlevels = function (st) {
+  var L = hideLevels(st), a = []; for (var i = 0; i < L.open; i++) a.push(i);
+  return { title: "Levels of the hidden picture", text: plural(L.open, "level") + " of 30 " + (L.open === 1 ? "is" : "are") + " open. You have " + plural(L.stars.reduce(function (x, y) { return x + (y || 0); }, 0), "star") + " of 90. Pass a level to open the next one. The stages are " + listing(HIDE_STAGES.map(function (s) { return s[0]; })) + ".", choices: a.map(function (n) { return [levelName(n) + (L.stars[n] ? ", " + plural(L.stars[n], "star") : ", not passed yet"), function (m) { startLevel(st, m, n); }]; }), back: function () { to(st, "glevel", { g: "hide" }); } };
+};
+PAGES.gfree = function (st, a) {
+  return { title: "Free play", text: "Choose a picture. Five things are hiding, and you may guess as often as you like.", prompt: a.f ? "" : "Choose a picture.", focus: a.f, choices: HIDEOUTS.map(function (h, i) { return [h[0], function (m) { startHide(st, m, i, st.gr.hard); }]; }).concat([["Grandma's clues: " + (st.gr.hard ? "hard" : "easy"), function (m) { st.gr.hard = st.gr.hard ? 0 : 1; a.f = 6; snd(m, "click"); w(m, "Grandma's clues are " + (st.gr.hard ? "hard" : "easy") + " now."); }]]), back: function () { to(st, "glevel", { g: "hide" }); } };
+};
+// After a level: the next one opens when you pass, or after three tries.
+function levelOver(st, m) {
+  var a = st.arg, n = a.lvl, L = hideLevels(st), most = HIDE_STAGES[Math.floor(n / 6)][4], ok = a.wrong <= most, stars = a.wrong === 0 || a.wrong * 3 <= most ? 3 : 2, passed, sum;
+  if (ok) { L.stars[n] = Math.max(L.stars[n] || 0, stars); vo(st, m, "ghpass"); } else { vo(st, m, "ghagain", 0); w(m, "You made " + a.wrong + " mistakes, and " + most + " are allowed."); }
+  if (n === L.open - 1) { L.tries++; if ((ok || L.tries >= 3) && L.open < 30) { L.open++; L.tries = 0; snd(m, "sparkle"); w(m, "Level " + L.open + " is open now."); } }
+  passed = L.stars.filter(Boolean).length; sum = L.stars.reduce(function (x, y) { return x + (y || 0); }, 0);
+  if (passed >= 10) badge(st, m, "hide10"); if (passed === 30 && st.badges.indexOf("hide30") < 0) { vo(st, m, "ghall", 0); badge(st, m, "hide30"); }
+  delete st.gr.best["hide:levels"]; roomOver(st, m, "hide:levels", "", ok ? stars === 3 ? 9 : 6 : 3, 9, "level " + (n + 1) + (ok ? " passed" : " not passed yet"), false, 0);
+  st.gr.best["hide:levels"] = [passed + " of 30 levels, " + plural(sum, "star"), "levels", passed]; st.arg.lvl = n; st.arg.ok = ok ? 1 : 0;
+}
+function startHide(st, m, sc, hard, lvl) {
+  var S = lvl === undefined ? HIDE_STAGES[2] : HIDE_STAGES[Math.floor(lvl / 6)], things = shuffle(st, HIDDEN.map(function (h, i) { return i; })).slice(0, S[1] + S[2]), at = things.slice(), k; while (at.length < 9) at.push(-1);
+  snd(m, "sparkle"); k = { g: "hide", sc: sc, hard: hard ? 1 : 0, list: things.slice(0, S[1]), at: shuffle(st, at), done: [], saw: [], wrong: 0, f: 0, first: 1 }; if (lvl !== undefined) k.lvl = lvl; to(st, "ghide", k);
 }
 function hideLeft(a) { return a.list.filter(function (n) { return a.done.indexOf(a.at.indexOf(n)) < 0; }); }
 function hideWords(a) { return "Still to find: " + listing(hideLeft(a).map(function (n) { return "the " + HIDDEN[n][0]; })) + "."; }
 PAGES.ghide = function (st, a) {
   var S = HIDEOUTS[a.sc];
-  return { title: "Hidden picture: " + lower(S[0]), text: hideWords(a), prompt: a.first ? hideWords(a) : hideLeft(a).length + " still to find.", tail: a.first ? numbered(S[3].map(function (p) { return p[0]; })) : "", focus: a.f, choices: S[3].map(function (p, i) {
+  return { title: a.lvl === undefined ? "Hidden picture: " + lower(S[0]) : levelName(a.lvl), text: hideWords(a) + (a.lvl === undefined ? "" : " Mistakes: " + a.wrong + " of " + HIDE_STAGES[Math.floor(a.lvl / 6)][4] + "."), prompt: a.first ? hideWords(a) : hideLeft(a).length + " still to find.", tail: a.first ? numbered(S[3].map(function (p) { return p[0]; })) : "", focus: a.f, choices: S[3].map(function (p, i) {
     var it = a.at[i], done = a.done.indexOf(i) >= 0;
     return [upper(p[0]) + ", " + CORNERS[i] + (done ? (it < 0 ? ": nothing" : ": " + HIDDEN[it][0] + (a.list.indexOf(it) < 0 ? ", not on the list" : ", found")) : a.saw.indexOf(i) >= 0 ? ": something is there" : ""), function (m) { lookIn(st, m, i); }]; }).concat([["What am I looking for?", function (m) { a.f = 9; a.first = 0; w(m, hideWords(a)); }]]), back: function () { to(st, "gameroom"); } };
 };
@@ -182,7 +203,8 @@ function hideSay(st, m, n) {
   a.done.push(a.p); st.page = "ghide"; snd(m, HIDDEN[it][3]);
   if (!wanted) { w(m, "Right. It is the " + HIDDEN[it][0] + ", and that is not on the list."); return; }
   snd(m, "right"); vo(st, m, "gy_gran"); w(m, "You found the " + HIDDEN[it][0] + ", behind " + HIDEOUTS[a.sc][3][a.p][0] + ".");
-  if (!hideLeft(a).length) roomOver(st, m, "hide:" + a.sc + (a.hard ? "h" : ""), lower(HIDEOUTS[a.sc][0]) + (a.hard ? ", hard" : ""), a.wrong < 2 ? 9 : a.wrong < 5 ? 6 : 3, 9, "everything found with " + (a.wrong ? plural(a.wrong, "mistake") : "no mistakes"), true, a.wrong);
+  if (!hideLeft(a).length && a.lvl !== undefined) levelOver(st, m);
+  else if (!hideLeft(a).length) roomOver(st, m, "hide:" + a.sc + (a.hard ? "h" : ""), lower(HIDEOUTS[a.sc][0]) + (a.hard ? ", hard" : ""), a.wrong < 2 ? 9 : a.wrong < 5 ? 6 : 3, 9, "everything found with " + (a.wrong ? plural(a.wrong, "mistake") : "no mistakes"), true, a.wrong);
 }
 // The drawings. d has the tools of sceneOps; x and y are the middle, z is half the size.
 function drawThing(d, n, x, y, z) {
@@ -231,7 +253,8 @@ function roomOver(st, m, key, part, score, max, words, less, number) {
   to(st, "gover", { g: a.g, stars: stars, words: words, hard: a.hard, again: BOTGAMES.indexOf(a.g) >= 0 ? a.lv : a.g === "hide" ? a.sc : a.g === "match" ? a.lv : a.g === "trivia" ? a.sub : a.start || 0 });
 }
 PAGES.gover = function (st, a) {
-  var g = roomGame(a.g), kid = cur(st);
+  var g = roomGame(a.g), kid = cur(st), L = hideLevels(st), again = function (m) { startLevel(st, m, a.lvl); };
+  if (a.lvl !== undefined) return { title: a.ok ? levelName(a.lvl) + ": passed" : levelName(a.lvl) + ": not yet", text: kid.name + (a.ok ? " claps for you." : " says, try again!"), choices: (a.ok ? [] : [["Play this level again", again]]).concat(a.lvl + 1 < L.open ? [["Next: " + lower(levelName(a.lvl + 1)), function (m) { startLevel(st, m, a.lvl + 1); }]] : []).concat(a.ok ? [["Play this level again", again]] : []).concat([["Choose a level", function () { to(st, "ghlevels"); }], ["Another game", function () { to(st, "gameroom"); }], ["My best scores", function () { to(st, "gscores"); }], ["Back home", function (m) { home(st, m); }]]), back: function () { to(st, "ghlevels"); } };
   return { title: g[1] + ": the end", text: kid.name + (stageNo(kid) >= 5 ? " wants to play again." : " watched the whole game from your lap."), choices: [["Play again", function (m) { if (BOTGAMES.indexOf(a.g) >= 0) startCards(st, m, a.g, a.again); else if (a.g === "hide") startHide(st, m, a.again, a.hard); else if (a.g === "match") startMatch(st, m, a.again); else if (a.g === "bag" || a.g === "band") startEcho(st, m, a.g, a.again); else startQuiz(st, m, a.g, a.again); }], ["Another game", function () { to(st, "gameroom"); }], ["My best scores", function () { to(st, "gscores"); }], ["Back home", function (m) { home(st, m); }]], back: function () { to(st, "gameroom"); } };
 };
 // For the tests: which choice is the right one now? -1 when it does not matter.
@@ -242,7 +265,7 @@ function robotChoice(st) {
   if (st.page === "gmatch") { if (a.open < 0) { for (i = 0; a.done.indexOf(i) >= 0; i++); return i; } for (j = 0; j === a.open || a.cards[j] >> 1 !== a.cards[a.open] >> 1; j++); return j; }
   if (st.page === "ghide") return a.at.findIndex(function (n, q) { return a.list.indexOf(n) >= 0 && a.done.indexOf(q) < 0; });
   if (st.page === "glook") return hideLeft(a).indexOf(a.at[a.p]) >= 0 ? hideLeft(a).indexOf(a.at[a.p]) : hideLeft(a).length;
-  if (/^gc/.test(st.page)) return 0;
+  if (/^gc|^g(level|free|hlevels)$/.test(st.page)) return 0;
   return st.page === "gecho" || st.page === "ganswer" ? 0 : -1;
 }
 
@@ -258,7 +281,7 @@ function sceneTap(st, x, y) {
 // ---- The picture of a game. Returns false when this page has no picture of its own.
 function gameScene(st, W, H, d) {
   var p = st.page, a = st.arg, u = H / 100, i, n, cols, cw, ch, x, y, text, size, fit = function (t, wide, big) { return Math.min(big, wide * 1.35 / Math.max(3, t.length)); };
-  if (!/^g(ameroom|scores|level|quiz|answer|match|echo|back|over|hide|look|c[a-z]+)$/.test(p)) return false;
+  if (!/^g(ameroom|scores|level|quiz|answer|match|echo|back|over|hide|look|free|hlevels|c[a-z]+)$/.test(p)) return false;
   d.r("#fdf1d8", 0, 0, W, H); d.r("#7b3f63", 0, 0, W, u * 17); text = a.g ? roomGame(a.g)[1] : "The Game Room"; d.tx("#ffffff", W / 2, u * 12.5, u * 10, text);
   if (p === "gquiz" || p === "ganswer") {
     n = a.ask.length; for (i = 0; i < n; i++) { x = W * (i + 0.5) / n; d.e(i < a.res.length ? (a.res[i] ? "#2f8f4e" : "#c9414f") : i === a.i ? "#f4c430" : "#d9c9a6", x, u * 30, u * 6, u * 6); d.tx(i === a.i && i >= a.res.length ? "#2b1a14" : i < a.res.length ? "#ffffff" : "#5b4a2a", x, u * 33, u * 8, i < a.res.length ? (a.res[i] ? "+" : "x") : String(i + 1)); }

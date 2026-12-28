@@ -100,3 +100,6 @@ LINES.ghideno = ["gran", ["Nothing is hiding here, dear. Let us look somewhere e
   ["hi", "win", "lose", "last", "take", "fish", "give"].forEach(function (k, i) { LINES["gb_" + k + "_" + b[0]] = [b[0], [].concat(b[i + 1])]; });
   LINES["gf_" + b[0]] = [b[0], ["aces", "twos", "threes", "fours", "fives", "sixes", "sevens", "eights", "nines", "tens", "jacks", "queens", "kings"].map(function (r) { return "Do you have any " + r + "?"; })]; });
 ["mom", "dad"].forEach(function (p) { LINES[p + "_last"] = [p, ["Last card!"]]; LINES[p + "_fish"] = [p, ["No, go fish!"]]; });
+LINES.ghpass = ["gran", ["You passed the level! What sharp senses you have.", "On to the next level, dear. You are getting good at this!"]];
+LINES.ghagain = ["gran", ["That was a few guesses too many, dear. Let us try that one again."]];
+LINES.ghall = ["gran", ["All thirty levels! There is nothing left in this town that you cannot find."]];

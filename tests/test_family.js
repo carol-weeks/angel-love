@@ -87,15 +87,26 @@ function cardsOk(st, q, s) {
   const st = G.newState(3), r = G.makeRng(9); let s = begin(st, r, { mom: 1, n: 1 }); s = s.choices[4].go(); let ends = 0;
   G.ROOMGAMES.forEach((g, n) => { for (let lv = 0; lv < 7; lv++) for (const good of [true, false]) {
     st.page = "gameroom"; st.arg = {}; st.min = 500; s = G.view(st); screenOk(st, s); if (G.CARDGAMES.includes(g[0])) { s = s.choices[1].go(); screenOk(st, s); } s = find(s, g[1]); screenOk(st, s); const bots = G.BOTGAMES.includes(g[0]);
-    if (st.page === "glevel") { if (lv >= s.choices.length) continue; s = s.choices[lv].go(); if (st.page === "glevel") { screenOk(st, s); s = s.choices[lv % 6].go(); } } else if (lv) continue;
+    if (st.page === "glevel") { if (lv >= s.choices.length) continue; s = s.choices[lv].go(); while (/^g(level|free|hlevels)$/.test(st.page)) { screenOk(st, s); s = s.choices[lv % Math.min(6, s.choices.length)].go(); } } else if (lv) continue;
     const games = st.stats.room || 0, first = {}; let q = 0;
     while (st.page !== "gover" && q++ < 5000) { if (bots) cardsOk(st, q, s); screenOk(st, s); ok(s.focus < s.choices.length, "the focus"); const c = JSON.parse(JSON.stringify(st)); screenOk(c, G.view(c)); let k = G.robotChoice(st); ok(k >= 0 && k < s.choices.length, "the robot is lost on " + st.page); if (!good && st.page === "gquiz") k = (k + 1) % G.question(st.arg).opts.length; if (!good && st.page === "gback") k = (k + 1) % st.arg.opts.length; if (!good && st.page === "ghide" && q < 25) k = q % 10; if (!good && st.page === "glook" && q < 25) k = (k + 1) % (s.choices.length - 1); if (!good && st.page === "gmatch" && q < 9) k = q % s.choices.length; if (bots) { const pl = s.choices.filter(c => !/^(Keep|Something else|Another card|Ask for something|The page before)/.test(c.label)); s = pl[good ? 0 : Math.floor(r() * pl.length)].go(); if (st.page === "gover") wins[g[0]] = (wins[g[0]] || 0) + (st.arg.stars === 3); continue; } s = s.choices[k].go(); }
     screenOk(st, s); ok(st.page === "gover" && st.stats.room === games + 1, "the end of " + g[1]); ok(bots ? st.arg.stars > 0 : good ? st.arg.stars === 3 : /match|hide/.test(g[0]) || st.arg.stars === 1, g[1] + " stars " + st.arg.stars); ends++; s = s.choices[0].go(); screenOk(st, s); ok(st.page !== "gover", "again");
   } });
   ["trivia", "room10", "allgames"].forEach(b => ok(st.badges.includes(b), "badge " + b)); st.page = "gscores"; s = G.view(st); screenOk(st, s); ok(s.text.split("\n").length > 18, "scores: " + s.text);
   st.page = "glevel"; st.arg = { g: "match" }; G.view(st).choices[2].go(); ok(G.sceneTap(st, 0.7, 0.3) === 3 && G.sceneTap(st, 0.99, 0.95) === 9 && G.sceneTap(st, 0.5, 0.1) === -1, "tapping a card");
-  st.page = "glevel"; st.arg = { g: "hide" }; G.view(st).choices[0].go(); ok(G.sceneTap(st, 0.1, 0.2) === 0 && G.sceneTap(st, 0.5, 0.55) === 4 && G.sceneTap(st, 0.9, 0.95) === 8, "tapping a place");
+  st.page = "glevel"; st.arg = { g: "hide" }; G.view(st).choices[2].go().choices[0].go(); ok(G.sceneTap(st, 0.1, 0.2) === 0 && G.sceneTap(st, 0.5, 0.55) === 4 && G.sceneTap(st, 0.9, 0.95) === 8, "tapping a place");
   const seen = new Set(); for (let i = 0; i < 2; i++) { st.page = "glevel"; st.arg = { g: "trivia" }; G.view(st).choices[6].go(); st.arg.ask.forEach(a => seen.add(a[0])); } ok(seen.size === 20, "no question comes back at once");
+  // The 30 levels of the hidden picture: they open one by one, and after three tries a hard one opens anyway.
+  st.gr.lev = null; st.page = "glevel"; st.arg = { g: "hide" }; s = G.view(st); ok(s.choices[0].label === "Play level 1: the nursery", s.choices[0].label);
+  for (let n = 0; n < 30; n++) {
+    st.min = 500; ok(st.gr.lev.open === n + 1, "level " + (n + 1) + " is open"); const tries = n === 7 ? 3 : 1;
+    for (let t = 0; t < tries; t++) {
+      if (n === 7) { st.page = "ghlevels"; st.arg = {}; s = G.view(st); screenOk(st, s); s = s.choices[7].go(); } else s = s.choices[0].go(); ok(st.page === "ghide" && st.arg.lvl === n, "level " + n + " starts"); let miss = n === 7 ? 5 : 0, q = 0;
+      while (st.page !== "gover" && q++ < 100) { screenOk(st, s); let k = G.robotChoice(st); if (st.page === "glook" && miss) { miss--; k = (k + 1) % (s.choices.length - 1); } s = s.choices[k].go(); }
+      screenOk(st, s); ok(st.arg.ok === (n === 7 ? 0 : 1), "passed " + n); if (n === 7) ok(st.gr.lev.open === (t < 2 ? 8 : 9), "three tries"); }
+    if (n === 7) { ok(s.choices[0].label === "Play this level again", s.choices[0].label); s = { choices: [s.choices[1]] }; ok(s.choices[0].label.startsWith("Next: level 9"), "next"); }
+  }
+  ok(st.gr.lev.stars.filter(Boolean).length === 29 && st.badges.includes("hide10") && !st.badges.includes("hide30"), "29 passed"); st.page = "glevel"; st.arg = { g: "hide" }; s = G.view(st); ok(s.choices[0].label.startsWith("Play level 8"), "the open one comes back"); s = s.choices[0].go(); for (let q = 0; st.page !== "gover" && q < 100; q++) s = s.choices[G.robotChoice(st)].go(); screenOk(st, s); ok(st.badges.includes("hide30"), "all 30"); st.page = "gscores"; screenOk(st, G.view(st));
   console.log("won against the bots: " + JSON.stringify(wins)); console.log("the Game Room: " + ends + " games to the end");
 }
 // A careful parent has a happy child, enough money, and sees the milestones.
