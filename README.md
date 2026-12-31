@@ -48,6 +48,7 @@ Make a profile, with a password if you want. The game saves after every choice. 
 ## Install
 
 - Sona, NixOS or any Linux: `curl -fsSL https://raw.githubusercontent.com/sona-groop/angel-love/main/scripts/build-linux.sh | bash`
+- Or download AngelLove-Linux-Installer.sh from the releases page, and run: bash AngelLove-Linux-Installer.sh
 - Windows: AngelLove-Setup.exe from the releases page.
 - Android: AngelLove.apk from the releases page.
 - Build the others yourself: `windows/build.sh`, and `cd mobile/android && nix-shell sdk.nix --run ./build.sh`
