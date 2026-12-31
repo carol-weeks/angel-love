@@ -1,10 +1,10 @@
-# Single Parenting
+# Angel Love
 
 Be a single mom or a single dad, and adopt. A game for blind and sighted players, with Piper voices and real recorded sounds.
 
 By Carol and Josh (jhdrummer3).
 
-Play in a web browser, on an iPhone too: https://sona-groop.github.io/single-parenting/
+Play in a web browser, on an iPhone too: https://sona-groop.github.io/angel-love/
 
 ## How a family begins
 
@@ -21,6 +21,10 @@ Play in a web browser, on an iPhone too: https://sona-groop.github.io/single-par
 - Children grow from newborn to nine years old, with milestones and birthdays. You can also turn growing off.
 - The daily report asks about your child's day, what you did, and how you felt. It is kept in the baby book.
 - Five daily goals, a daily quest and a daily gift.
+
+## The Game Room
+
+Thirteen games that never hurry, for blind and sighted players. Three are card games with one, two or three bots who have voices of their own: Go Fish, Rainbow Cards (match a color or a number) and Stack Race (count from 1 to 12). The others are: Parent Trivia with 72 questions in six groups, a matching game with sounds or with things that go together, whose sound is it, pack the diaper bag, the baby band, safe or not safe, what would you do, finish the rhyme, shopping with coins, and a hidden picture game with six pictures, 30 levels and free play. There, nine places are the nine number keys, things peek out in the drawing, and Grandma says what she can see of them. The questions are spoken by recorded voices, the answers are read aloud, and every game has a picture. Best scores are kept.
 
 ## Going out
 
@@ -43,14 +47,15 @@ Make a profile, with a password if you want. The game saves after every choice. 
 
 ## Install
 
-- Sona, NixOS or any Linux: `curl -fsSL https://raw.githubusercontent.com/sona-groop/single-parenting/main/scripts/build-linux.sh | bash`
-- Windows: SingleParenting-Setup.exe from the releases page.
-- Android: SingleParenting.apk from the releases page.
+- Sona, NixOS or any Linux: `curl -fsSL https://raw.githubusercontent.com/sona-groop/angel-love/main/scripts/build-linux.sh | bash`
+- Or download AngelLove-Linux-Installer.sh from the releases page, and run: bash AngelLove-Linux-Installer.sh
+- Windows: AngelLove-Setup.exe from the releases page.
+- Android: AngelLove.apk from the releases page.
 - Build the others yourself: `windows/build.sh`, and `cd mobile/android && nix-shell sdk.nix --run ./build.sh`
 
 ## Tests
 
-`node tests/test_family.js`, `electron tests/web_smoke.js`, and `SINGLE_PARENTING_SELFTEST=1 single-parenting` on a hidden display.
+`node tests/test_family.js`, `electron tests/web_smoke.js`, and `ANGEL_LOVE_SELFTEST=1 angel-love` on a hidden display.
 
 ## Credits
 
